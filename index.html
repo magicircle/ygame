@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나만의 미니 오락실</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #0f172a; color: #f8fafc; font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+    h1 { font-size: 2rem; margin-bottom: 8px; color: #38bdf8; text-align: center; }
+    p { color: #94a3b8; margin-bottom: 32px; font-size: 1rem; }
+    .game-list { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 400px; }
+    .game-card { display: flex; align-items: center; gap: 18px; background: #1e293b; border: 2px solid #334155; border-radius: 16px; padding: 22px 24px; text-decoration: none; color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,0.3); transition: transform 0.15s ease, border-color 0.15s ease; }
+    .game-card:hover { border-color: #38bdf8; }
+    .game-card:active { transform: scale(0.98); border-color: #38bdf8; }
+    .icon { font-size: 2.6rem; }
+    .info h2 { margin: 0 0 6px 0; font-size: 1.35rem; }
+    .info span { font-size: 0.95rem; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <h1>🕹️ 나만의 미니 오락실</h1>
+  <p>플레이할 게임을 선택하세요</p>
+
+  <div class="game-list">
+    <a class="game-card" href="./Y_Billiards/">
+      <div class="icon">🎱</div>
+      <div class="info">
+        <h2>로열 캐롬 & 포켓볼</h2>
+        <span>3구 · 4구 · AI 대결 · 8볼</span>
+      </div>
+    </a>
+
+    <a class="game-card" href="./Y_VampireSurvivors/">
+      <div class="icon">🧛</div>
+      <div class="info">
+        <h2>뱀파이어 서바이버</h2>
+        <span>영웅 변신 · 초월 무기 액션</span>
+      </div>
+    </a>
+  </div>
+</body>
+</html>
