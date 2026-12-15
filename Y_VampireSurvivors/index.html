@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>뱀파이어서바이버제미나이</title>
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+  <div id="hud">
+    <!-- 왼쪽 영역: [영웅 / 레벨 / 시간 / 처치] -> [경험치 바] -> [무기 슬롯] -->
+    <div class="hud-col left">
+      <div class="hud-row">
+        <select id="heroSelect" class="hero-select" title="영웅 등급 선택">
+          <option value="human">1. 사람</option>
+          <option value="neo">2. 네오</option>
+          <option value="batman">3. 배트맨</option>
+          <option value="hulk">4. 헐크</option>
+          <option value="superman">5. 수퍼맨</option>
+        </select>
+        <span class="stat-badge" id="levelDisplay">LV. 1</span>
+        <span class="stat-badge" id="timeDisplay">00:00</span>
+        <span class="stat-badge" id="killDisplay">처치: 0</span>
+      </div>
+      <div class="xp-bar-container">
+        <div id="xpBarFill"></div>
+      </div>
+      <div class="weapon-bar" id="weaponBar"></div>
+    </div>
+
+    <!-- 오른쪽 영역: [초월 / 중지 / 새게임] -> [피통 바] -> [코어 슬롯] -->
+    <div class="hud-col right">
+      <div class="hud-row">
+        <div class="volume-control" title="효과음 볼륨 조절">
+          <button id="muteBtn" type="button">🔊</button>
+          <input type="range" id="volumeSlider" min="0" max="100" value="45">
+        </div>
+
+
+        <button id="evoToggleBtn" class="hud-btn" style="border-color:#64748b;color:#94a3b8;"
+          title="초월 진화 무기 등장 ON/OFF">🚫 초월: OFF</button>
+
+        <button id="pauseBtn" class="hud-btn" title="일시 중지 / 재개 (Enter)">⏸️ 중지</button>
+        <button id="newGameBtn" class="hud-btn new-game-btn" title="새 게임 시작">🔄 새게임</button>
+      </div>
+      <div class="hp-bar-container">
+        <div id="hpBarFill"></div>
+      </div>
+      <div class="weapon-bar" id="passiveBar"></div>
+    </div>
+  </div>
+
+  <div id="dashIndicator">⚡ Space / 더블클릭: 전술 대시 (준비 완료)</div>
+  <div id="joystickZone"></div>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="startScreen" class="overlay">
+    <div class="title-bar-row">
+      <div id="openMapBtn" class="map-trigger-box" title="클릭하여 전장 맵 선택">
+        <canvas id="mapPreviewCanvas" width="160" height="68"></canvas>
+        <div class="map-trigger-label">🗺️ 맵: <span id="selectedMapName">회색 격자 평원</span></div>
+      </div>
+      <h1 style="margin-bottom: 0;">뱀파이어서바이버제미나이</h1>
+    </div>
+    <p class="subtitle">
+
+      출격할 영웅을 선택한 뒤 <b>시작</b> 단추를 누르세요! (<b>이동:</b> WASD / 방향키 / 터치 &nbsp;|&nbsp; <b>대시:</b> Space / 우클릭 &nbsp;|&nbsp;
+      <b>중지:</b> Enter)
+    </p>
+    <div class="hero-cards" id="heroCardsContainer"></div>
+
+    <div class="loadout-section">
+      <div class="loadout-header">
+        <span>🎒 이번 판 사용할 무기 5종류 선택 (앞 2개 초기 장착 · 5개 선택 필수)</span>
+        <span id="loadoutCount" class="loadout-count ready">5 / 5 선택 완료</span>
+      </div>
+      <div class="loadout-grid" id="loadoutGrid"></div>
+    </div>
+
+
+    <button class="btn" id="startBtn">시작</button>
+  </div>
+
+  <div id="mapSelectScreen" class="overlay hidden" style="z-index: 25;">
+    <h1>🗺️ 전장 맵 선택</h1>
+    <p class="subtitle">원하는 맵을 선택한 뒤 하단의 <b>← 완료</b> 단추를 누르세요</p>
+    <div class="map-cards" id="mapCardsContainer"></div>
+    <button class="btn" id="mapDoneBtn">← 완료</button>
+  </div>
+
+  <div id="pauseScreen" class="overlay pause-overlay hidden">
+    <h1
+      style="background:linear-gradient(135deg,#fde047,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+      일시 중지</h1>
+    <p class="subtitle">전투가 잠시 멈췄습니다.<br><b>Enter</b> 키 또는 상단의 <b>재개</b> 단추를 누르면 이어서 플레이합니다.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn" id="resumeModalBtn">계속하기</button>
+      <button class="btn btn-secondary" id="newGameModalBtn">새 게임</button>
+    </div>
+  </div>
+  <div id="levelUpScreen" class="overlay hidden">
+    <h1>LEVEL UP!</h1>
+    <p class="subtitle">무기를 강화하거나 패시브 코어를 장착해 초월 진화를 노리세요</p>
+    <div class="upgrade-cards" id="upgradeCardsContainer"></div>
+  </div>
+  <div id="chestScreen" class="overlay hidden">
+    <h1
+      style="background:linear-gradient(135deg,#fde047,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+      보물 상자 개봉!</h1>
+    <p class="subtitle" id="chestDesc">보스 전리품을 획득했습니다!</p>
+    <div class="upgrade-cards" id="chestRewardContainer" style="max-width:420px;"></div>
+    <button class="btn" id="closeChestBtn" style="margin-top:20px;">전투 복귀</button>
+  </div>
+  <div id="gameOverScreen" class="overlay hidden">
+    <h1
+      style="background:linear-gradient(135deg,#f87171,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+      전투 불능</h1>
+    <p class="subtitle" id="finalStats">생존 시간: 00:00 | 처치 수: 0 | 달성 레벨: 1</p>
+    <button class="btn" id="restartBtn">다시 출격</button>
+  </div>
+
+  <script src="maps.js"></script>
+  <script src="heroes.js"></script>
+  <script src="weapons.js"></script>
+  <script src="enemies.js"></script>
+  <script src="sound.js"></script>
+  <script src="main.js"></script>
+
+</body>
+
+</html>
