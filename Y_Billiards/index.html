@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>로열 캐롬 4구 & 포켓볼 당구</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="top-bar" id="topBar">
+    <div class="top-row-main">
+      <div class="brand-left">
+        <div class="mode-tabs">
+          <button class="mode-tab" data-mode="3cushion">3구</button>
+          <button class="mode-tab active" data-mode="solo">4구</button>
+          <button class="mode-tab" data-mode="ai">4구AI</button>
+          <button class="mode-tab" data-mode="pocket">포켓볼</button>
+        </div>
+        <div class="scoreboard">
+          <div class="score-pill active-turn" id="p1Pill">
+            <span class="ball-dot white"></span><span id="p1Name">나</span><strong id="p1Score">0</strong>
+          </div>
+          <div class="score-pill" id="p2Pill">
+            <span class="ball-dot yellow" id="p2Dot" style="display:none;"></span><span id="p2Label">이닝</span><strong id="p2Val">10</strong>
+          </div>
+          <div class="score-pill" id="comboPill" title="연속 득점 / 상태">
+            <span id="comboIcon">🔥</span><strong id="comboVal">0</strong>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn emoji-only" id="clothBtn" title="라사지 색상 변경">🎨</button>
+          <button class="icon-btn emoji-only" id="fsBtn" title="전체화면 전환">⛶</button>
+          <div class="volume-control uniform-vol" title="효과음 볼륨 조절">
+            <span id="volIcon">🔊</span>
+            <input type="range" id="volSlider" class="vol-slider" min="0" max="100" value="80">
+          </div>
+          <button class="icon-btn emoji-only" id="resetBtn" title="새 게임 시작">🔄</button>
+          <button class="icon-btn emoji-only undo-btn" id="undoShotBtn" title="마지막에 친 공 직전 위치로 복원해 다시치기" disabled>↩️</button>
+          <button class="icon-btn emoji-only replay-btn" id="replayBtn" title="마지막 샷을 1/10 배속 슬로우 모션으로 다시보기" disabled>🎬</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="table-stage" id="tableStage">
+      <canvas id="poolCanvas"></canvas>
+      <div id="banner">득점! +10점</div>
+    </div>
+    <aside class="control-dock" id="controlDock">
+      <div class="dock-section">
+
+        <div class="dual-scope-grid">
+          <div class="scope-box" id="spinPad" title="공 안쪽: 당점 조절 / 공 바깥쪽 좌우 드래그: 조준 미세회전">
+            <canvas id="scopeCanvas"></canvas>
+          </div>
+          <div class="scope-box" id="elevBox" title="큐대 뒷부분을 클릭·드래그해 고각 조절">
+            <canvas id="elevCanvas"></canvas>
+          </div>
+        </div>
+        <div class="spin-presets">
+          <div class="preset-group-angle">
+            <button type="button" class="mini-btn fine-angle-btn" id="fineLeftBtn" title="미세각도 -0.05°">◀-0.05</button>
+            <button type="button" class="mini-btn fine-angle-btn" id="fineRightBtn" title="미세각도 +0.05°">+0.05▶</button>
+          </div>
+          <div class="preset-group-spin">
+            <button type="button" class="mini-btn spin-preset-btn" data-sx="0" data-sy="-0.74">밀어</button>
+            <button type="button" class="mini-btn spin-preset-btn" data-sx="0" data-sy="0.74">끌어</button>
+            <button type="button" class="mini-btn spin-preset-btn" data-sx="-0.74" data-sy="0">좌회</button>
+            <button type="button" class="mini-btn spin-preset-btn" data-sx="0.74" data-sy="0">우회</button>
+            <button type="button" class="mini-btn spin-preset-btn" data-sx="0" data-sy="0">중앙</button>
+          </div>
+        </div>
+      </div>
+      <div class="power-box">
+
+        <div class="power-track" id="powerTrack">
+          <div class="power-fill" id="powerFill"></div>
+          <span class="power-text" id="powerText">여기를 좌→우로 드래그 후 떼면 샷!</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="resultModal">
+    <div class="modal-card">
+      <h2 id="modalTitle">🏆 경기 종료!</h2>
+      <p id="modalDesc">최종 점수: 0점</p>
+      <button id="modalRestartBtn">새 경기 시작</button>
+    </div>
+  </div>
+
+  <!-- 의존성 순서대로 로드 -->
+  <script src="config.js"></script>
+  <script src="sound.js"></script>
+  <script src="physics.js"></script>
+  <script src="rules.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
