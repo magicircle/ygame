@@ -222,7 +222,9 @@ if (fullscreenBtn) {
   });
 
   const updateFullscreenLabel = () => {
-    const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const isFull = !!(
+      document.fullscreenElement || document.webkitFullscreenElement
+    );
     fullscreenBtn.textContent = isFull ? "🗗 축소" : "⛶ 최대화";
   };
   document.addEventListener("fullscreenchange", updateFullscreenLabel);
@@ -292,8 +294,10 @@ let player = {},
   afterimages = [],
   enemySpawnTimer = 0,
   batSwarmTimer = 18;
+
 let blackholes = []; // ◀ 추가
 let orbitalBeams = []; // ◀ 오비탈 빔 연출 이펙트 배열
+let bossShockwaves = []; // ◀ 킹왕짱 슬라임 점프 찍기 충격파 배열
 
 function getStats() {
   const p = player.passives;
@@ -461,6 +465,9 @@ function initGame() {
   particles = [];
   floatingTexts = [];
   afterimages = [];
+  blackholes = [];
+  orbitalBeams = [];
+  bossShockwaves = [];
 
   elapsedTime = 0;
   nextBossTime = BOSS_INTERVAL;
@@ -814,14 +821,19 @@ function update(dt) {
     }
     nextBossTime += BOSS_INTERVAL;
   }
-  // 👇 아래 5줄을 붙여넣으세요 (6레벨부터 3레벨마다 킹왕짱 슬라임 출현)
+  // 매 레벨업마다(2레벨부터) 킹왕짱 슬라임 1마리 출현
+
   if (
-    player.level >= 6 &&
-    player.level % 3 === 0 &&
-    lastKingBossLevel !== player.level
+    player.level >= 5 &&
+    lastKingBossLevel !== player.level &&
+    !enemies.some((e) => e.isKingBoss)
   ) {
     lastKingBossLevel = player.level;
-    spawnEnemy(false, true);
+    if (player.level % 2 === 1) {
+      spawnEnemy(false, false, true); // 홀수 레벨: 호박 마왕
+    } else {
+      spawnEnemy(false, true, false); // 짝수 레벨: 킹왕짱 슬라임
+    }
   }
 
   const nearest = getNearestEnemy();
@@ -1627,7 +1639,7 @@ function update(dt) {
         e.isBoss ? 26 : 10,
       );
       if (e.isKingBoss) {
-        const halfXp = Math.round(player.nextXp * 0.5);
+        const halfXp = Math.round(player.nextXp * 0.15);
         gems.push({
           x: e.x,
           y: e.y,
@@ -1735,16 +1747,168 @@ function update(dt) {
         });
         e.attackTimer = 9.0;
       }
+    } else if (e.type === "kingBoss") {
+      if (e.slamState === undefined) {
+        e.slamState = "walk"; // walk -> charge -> rise -> fall -> recover
+        e.slamTimer = 3.0;
+        e.slamJumpY = 0;
+        e.slamSquash = 0;
+        e.slamTargetX = e.x;
+        e.slamTargetY = e.y;
+      }
+
+      e.slamTimer -= dt;
+
+      if (e.slamState === "walk") {
+        const moveSpeed =
+          e.speed * (0.35 + 1.35 * Math.abs(Math.sin(e.animPhase * 1.15)));
+        e.x += Math.cos(angle) * moveSpeed * dt;
+        e.y += Math.sin(angle) * moveSpeed * dt;
+        e.slamJumpY = -Math.abs(Math.sin(e.animPhase * 1.15)) * 18;
+        e.slamSquash = Math.cos(e.animPhase * 2.3) * 0.065;
+
+        // 사거리(420px) 내 진입 + 쿨타임 완료 시 점프 찍기 준비
+        if (e.slamTimer <= 0 && dist < 420) {
+          e.slamState = "charge";
+          e.slamTimer = 0.85;
+          e.slamTargetX = player.x;
+          e.slamTargetY = player.y;
+        }
+      } else if (e.slamState === "charge") {
+        // 1단계: 몸을 납작하게 웅크리며 붉은 경고 장판 표시
+        e.slamJumpY = 0;
+        e.slamSquash = -0.22 + Math.sin(e.animPhase * 35) * 0.03;
+        if (e.slamTimer <= 0) {
+          e.slamState = "rise";
+          e.slamTimer = 0.4;
+          e.slamStartX = e.x;
+          e.slamStartY = e.y;
+        }
+      } else if (e.slamState === "rise") {
+        // 2단계: 하늘 높이 도약
+        const p = 1 - Math.max(0, e.slamTimer) / 0.4;
+        const easeOut = 1 - Math.pow(1 - p, 2);
+        e.x = e.slamStartX + (e.slamTargetX - e.slamStartX) * easeOut;
+        e.y = e.slamStartY + (e.slamTargetY - e.slamStartY) * easeOut;
+        e.slamJumpY = -270 * easeOut;
+        e.slamSquash = 0.18;
+        if (e.slamTimer <= 0) {
+          e.slamState = "fall";
+          e.slamTimer = 0.22;
+        }
+      } else if (e.slamState === "fall") {
+        // 3단계: 고속 낙하 & 쿵! 착지
+        const p = 1 - Math.max(0, e.slamTimer) / 0.22;
+        e.slamJumpY = -270 * (1 - p * p);
+        e.slamSquash = 0.22 * (1 - p);
+
+        if (e.slamTimer <= 0) {
+          e.slamJumpY = 0;
+          e.slamState = "recover";
+          e.slamTimer = 0.55;
+          screenShake = Math.max(screenShake, 14);
+          playSFX("explosion");
+
+          bossShockwaves.push({
+            x: e.x,
+            y: e.y,
+            radius: 15,
+            maxRadius: 125,
+            alpha: 0.95,
+          });
+
+          // 충격파 범위(145px) 안쪽 피격 판정 (대시 중이거나 무적이면 회피)
+          const hitDist = Math.hypot(player.x - e.x, player.y - e.y);
+          if (hitDist < 125 && player.dashTimer <= 0) {
+            damagePlayer(Math.round(e.damage * 1.25));
+          }
+        }
+      } else if (e.slamState === "recover") {
+        // 4단계: 착지 젤리 출렁임 반동
+        const p = Math.max(0, e.slamTimer) / 0.55;
+        e.slamJumpY = 0;
+        e.slamSquash = -Math.sin(p * Math.PI * 2.5) * 0.24 * p;
+
+        if (e.slamTimer <= 0) {
+          e.slamState = "walk";
+          e.slamTimer = 4.2;
+        }
+      }
+    } else if (e.type === "pumpkinBoss") {
+      if (e.dashState === undefined) {
+        e.dashState = "walk"; // walk -> charge -> dash -> stun
+        e.dashTimer = 2.8;
+        e.dashAngle = 0;
+        e.dashStartX = e.x;
+        e.dashStartY = e.y;
+        e.dashEndX = e.x;
+        e.dashEndY = e.y;
+      }
+
+      e.dashTimer -= dt;
+
+      if (e.dashState === "walk") {
+        e.x += Math.cos(angle) * e.speed * dt;
+        e.y += Math.sin(angle) * e.speed * dt;
+
+        if (e.dashTimer <= 0 && dist < 460) {
+          e.dashState = "charge";
+          e.dashTimer = 1.05;
+          e.dashAngle = angle;
+          e.dashStartX = e.x;
+          e.dashStartY = e.y;
+          const dashDist = 480;
+          e.dashEndX = e.x + Math.cos(angle) * dashDist;
+          e.dashEndY = e.y + Math.sin(angle) * dashDist;
+        }
+      } else if (e.dashState === "charge") {
+        if (e.dashTimer <= 0) {
+          e.dashState = "dash";
+          e.dashTimer = 0.34;
+          playSFX("dash");
+        }
+      } else if (e.dashState === "dash") {
+        const p = 1 - Math.max(0, e.dashTimer) / 0.34;
+        const ease = 1 - Math.pow(1 - p, 2);
+        e.x = e.dashStartX + (e.dashEndX - e.dashStartX) * ease;
+        e.y = e.dashStartY + (e.dashEndY - e.dashStartY) * ease;
+
+        if (dist < player.radius + e.radius + 6 && player.dashTimer <= 0) {
+          damagePlayer(Math.round(e.damage * 1.35));
+        }
+
+        if (e.dashTimer <= 0) {
+          e.dashState = "stun";
+          e.dashTimer = 1.3;
+          screenShake = Math.max(screenShake, 8);
+        }
+      } else if (e.dashState === "stun") {
+        if (e.dashTimer <= 0) {
+          e.dashState = "walk";
+          e.dashTimer = 3.8;
+        }
+      }
     } else {
       const moveSpeed =
         e.type === "slime"
           ? e.speed * (0.7 + 0.5 * Math.abs(Math.sin(e.animPhase)))
-          : e.speed;
+          : e.type === "wingSlime"
+            ? e.speed * (0.5 + 1.1 * Math.abs(Math.sin(e.animPhase * 1.4)))
+            : e.speed;
       e.x += Math.cos(angle) * moveSpeed * dt;
       e.y += Math.sin(angle) * moveSpeed * dt;
     }
 
-    if (dist < player.radius + e.radius - 4) damagePlayer(e.damage);
+    // 공중에 높이 떠 있거나 착지 반동(rise/fall/recover) 중에는 몸통 접촉 판정 제외
+    const isHighInAir =
+      (e.type === "kingBoss" &&
+        (e.slamState === "rise" ||
+          e.slamState === "fall" ||
+          e.slamState === "recover")) ||
+      (e.type === "pumpkinBoss" && e.dashState === "stun");
+
+    if (!isHighInAir && dist < player.radius + e.radius - 4)
+      damagePlayer(e.damage);
   }
 
   for (let i = fieldItems.length - 1; i >= 0; i--) {
@@ -2134,13 +2298,12 @@ function draw() {
   ctx.scale(viewZoom, viewZoom);
   ctx.translate(-camera.x, -camera.y);
 
-  const halfW = (canvas.width / 2) / viewZoom + 120;
-  const halfH = (canvas.height / 2) / viewZoom + 120;
+  const halfW = canvas.width / 2 / viewZoom + 120;
+  const halfH = canvas.height / 2 / viewZoom + 120;
   const viewLeft = camera.x - halfW,
     viewRight = camera.x + halfW;
   const viewTop = camera.y - halfH,
     viewBottom = camera.y + halfH;
-
 
   // 중력 블랙홀 특이점 소용돌이 그리기 (Lv.1 ~ Lv.5 + 초월 시각 진화)
   for (const bh of blackholes) {
@@ -2230,7 +2393,92 @@ function draw() {
   }
 
   fieldItems.forEach(drawFieldItem);
+
+  // 킹왕짱 슬라임 점프 찍기 경고 장판 & 호박 마왕 직선 돌진 레일
+  for (const e of enemies) {
+    if (
+      e.type === "kingBoss" &&
+      (e.slamState === "charge" ||
+        e.slamState === "rise" ||
+        e.slamState === "fall")
+    ) {
+      const warnRadius = 125;
+      let fillRatio = 0.2;
+      if (e.slamState === "charge")
+        fillRatio = 0.15 + 0.65 * (1 - e.slamTimer / 0.85);
+      else if (e.slamState === "rise")
+        fillRatio = 0.8 + 0.18 * (1 - e.slamTimer / 0.4);
+      else if (e.slamState === "fall")
+        fillRatio = 0.98 + 0.02 * (1 - e.slamTimer / 0.22);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(e.slamTargetX, e.slamTargetY, warnRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(239, 68, 68, 0.24)";
+      ctx.beginPath();
+      ctx.arc(
+        e.slamTargetX,
+        e.slamTargetY,
+        warnRadius * fillRatio,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (e.type === "pumpkinBoss" && e.dashState === "charge") {
+      const fillRatio = 1 - Math.max(0, e.dashTimer) / 1.05;
+      const laneHalfWidth = 34;
+
+      ctx.save();
+      ctx.translate(e.dashStartX, e.dashStartY);
+      ctx.rotate(e.dashAngle);
+
+      ctx.strokeStyle = "rgba(249, 115, 22, 0.9)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 6]);
+      ctx.strokeRect(0, -laneHalfWidth, 480, laneHalfWidth * 2);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+      ctx.fillRect(0, -laneHalfWidth, 480 * fillRatio, laneHalfWidth * 2);
+
+      ctx.restore();
+    }
+  }
+
+  for (let i = bossShockwaves.length - 1; i >= 0; i--) {
+    const sw = bossShockwaves[i];
+    sw.radius += (sw.maxRadius - sw.radius) * 0.22 + 4;
+    sw.alpha -= 0.045;
+    if (sw.alpha <= 0) {
+      bossShockwaves.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.strokeStyle = `rgba(132, 204, 22, ${sw.alpha})`;
+    ctx.lineWidth = 8 * sw.alpha;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(254, 240, 138, ${sw.alpha * 0.8})`;
+    ctx.lineWidth = 3 * sw.alpha;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.radius * 0.78, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   enemies.sort((a, b) => a.y - b.y);
+
   for (const e of enemies)
     if (
       e.x >= viewLeft &&
@@ -2361,8 +2609,7 @@ function draw() {
     if (progress < 0.55) {
       const beamAlpha = Math.max(0, 1 - progress / 0.55);
       const beamW = (ob.isEvo ? 36 : 22) * (1 - progress * 0.5);
-      const skyTopY = camera.y - (canvas.height / 2) / viewZoom - 120;
-
+      const skyTopY = camera.y - canvas.height / 2 / viewZoom - 120;
 
       // 외곽 전자기 광선 기둥
       ctx.fillStyle = ob.isEvo
