@@ -195,6 +195,40 @@ $("newGameModalBtn").addEventListener("click", (e) => {
   e.currentTarget.blur();
   openHeroSelectScreen();
 });
+
+// 모바일 전체화면(최대화) 토글 버튼
+const fullscreenBtn = $("fullscreenBtn");
+if (fullscreenBtn) {
+  fullscreenBtn.addEventListener("click", async (e) => {
+    e.currentTarget.blur();
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          await document.webkitExitFullscreen();
+        }
+      }
+    } catch (err) {
+      console.log("전체화면 전환 미지원 환경:", err);
+    }
+  });
+
+  const updateFullscreenLabel = () => {
+    const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    fullscreenBtn.textContent = isFull ? "🗗 축소" : "⛶ 최대화";
+  };
+  document.addEventListener("fullscreenchange", updateFullscreenLabel);
+  document.addEventListener("webkitfullscreenchange", updateFullscreenLabel);
+}
+
 const joystick = {
   active: false,
   startX: 0,

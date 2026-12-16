@@ -1,655 +1,670 @@
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    body,
-    html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #767676;
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #fff;
-    }
-
-    #gameCanvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-    }
-
-    #hud {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      padding: 14px 20px;
-      pointer-events: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 24px;
-      z-index: 15;
-    }
-
-    .hud-col {
-      flex: 1;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .hud-col.right {
-      align-items: flex-end;
-    }
-
-    .hud-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-    }
-
-    .hud-col.right .hud-row {
-      justify-content: flex-end;
-    }
-
-    /* 모든 상단 메뉴 글씨 크기(0.92rem) 및 높이 통일 */
-    .stat-badge,
-    .hero-select,
-    .hud-btn,
-    .weapon-slot {
-      font-size: 0.92rem;
-      font-weight: bold;
-      line-height: 1.2;
-      height: 34px;
-      box-sizing: border-box;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
-    }
-
-    .stat-badge {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1.5px solid rgba(56, 189, 248, 0.4);
-      padding: 0 13px;
-      border-radius: 0px;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(4px);
-    }
-
-    .hero-select {
-      pointer-events: auto;
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      color: #f8fafc;
-      border: 1.5px solid #38bdf8;
-      padding: 0 14px;
-      border-radius: 0px;
-      cursor: pointer;
-      outline: none;
-      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25);
-      transition: all 0.18s ease;
-    }
-
-    .hero-select:hover {
-      border-color: #f472b6;
-      box-shadow: 0 0 14px rgba(244, 114, 182, 0.5);
-    }
-
-    .hero-select option {
-      background-color: #0f172a;
-      color: #fff;
-      font-weight: bold;
-      font-size: 0.92rem;
-    }
-
-    .hud-btn {
-      pointer-events: auto;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      color: #f8fafc;
-      border: 1.5px solid #38bdf8;
-      padding: 0 14px;
-      border-radius: 0px;
-      cursor: pointer;
-      outline: none;
-      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25);
-      transition: all 0.18s ease;
-      gap: 5px;
-    }
-
-    /* 초월 ON/OFF 시 가로 폭 고정 */
-    #evoToggleBtn {
-      min-width: 114px;
-    }
-
-    .hud-btn:hover {
-      border-color: #facc15;
-      transform: translateY(-1px);
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
-    }
-
-    .hud-btn:active {
-      transform: translateY(1px);
-    }
-
-    .hud-btn.paused {
-      background: linear-gradient(135deg, #b45309, #78350f);
-      border-color: #facc15;
-      color: #fef08a;
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
-    }
-
-    .hud-btn.new-game-btn {
-      border-color: #f472b6;
-      box-shadow: 0 2px 10px rgba(244, 114, 182, 0.25);
-    }
-
-    .hud-btn.new-game-btn:hover {
-      border-color: #fb7185;
-      box-shadow: 0 0 14px rgba(251, 113, 133, 0.5);
-    }
-
-    /* 경험치 바와 피통 바 폭 동일하게 고정 */
-    .xp-bar-container,
-    .hp-bar-container {
-      width: 100%;
-      height: 19px;
-      background: rgba(15, 23, 42, 0.9);
-      border-radius: 0px;
-      overflow: hidden;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
-    }
-
-    .xp-bar-container {
-      border: 1.5px solid rgba(56, 189, 248, 0.45);
-    }
-
-    .hp-bar-container {
-      border: 1.5px solid rgba(239, 68, 68, 0.55);
-    }
-
-    #xpBarFill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #3b82f6, #06b6d4, #10b981);
-      transition: width 0.15s ease-out;
-    }
-
-    #hpBarFill {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, #dc2626, #f87171);
-      transition: width 0.1s ease-out;
-    }
-
-    .weapon-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-      min-height: 34px;
-    }
-
-    #passiveBar {
-      justify-content: flex-end;
-    }
-
-    .weapon-slot {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1.5px solid rgba(148, 163, 184, 0.45);
-      border-radius: 0px;
-      padding: 0 10px;
-      gap: 5px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-    }
-
-    .weapon-slot span:first-child {
-      font-size: 1.05rem;
-      line-height: 1;
-    }
-
-    .weapon-slot.evolved {
-      background: linear-gradient(135deg, rgba(126, 34, 206, 0.85), rgba(190, 24, 93, 0.85));
-      border: 1.5px solid #facc15;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
-    }
-
-    .weapon-slot.passive {
-      border-color: rgba(52, 211, 153, 0.45);
-    }
-
-    .weapon-lv {
-      color: #38bdf8;
-      font-weight: 800;
-    }
-
-    .weapon-slot.evolved .weapon-lv {
-      color: #fde047;
-    }
-
-    .weapon-slot.passive .weapon-lv {
-      color: #34d399;
-    }
-
-    #dashIndicator {
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      padding: 7px 16px;
-      border-radius: 20px;
-      font-size: 0.88rem;
-      font-weight: bold;
-      color: #e0f2fe;
-      pointer-events: none;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-    }
-
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(9, 13, 22, 0.9);
-      backdrop-filter: blur(8px);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 20;
-      padding: 20px;
-      text-align: center;
-      overflow-y: auto;
-    }
-
-    .pause-overlay {
-      z-index: 14;
-      background: rgba(9, 13, 22, 0.72);
-      backdrop-filter: blur(5px);
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    h1 {
-      font-size: clamp(1.8rem, 4.5vw, 3rem);
-      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 8px;
-      letter-spacing: -1px;
-    }
-
-    p.subtitle {
-      color: #cbd5e1;
-      font-size: 0.95rem;
-      margin-bottom: 16px;
-      max-width: 720px;
-      line-height: 1.55;
-    }
-
-    .btn {
-      background: linear-gradient(135deg, #2563eb, #7c3aed);
-      color: white;
-      border: none;
-      padding: 14px 44px;
-      font-size: 1.18rem;
-      font-weight: bold;
-      border-radius: 30px;
-      cursor: pointer;
-      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.55);
-      transition: transform 0.15s, box-shadow 0.15s;
-    }
-
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 25px rgba(124, 58, 237, 0.8);
-    }
-
-    .btn:active {
-      transform: translateY(1px);
-    }
-
-    .btn-secondary {
-      background: linear-gradient(135deg, #334155, #1e293b);
-      border: 1.5px solid #64748b;
-      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.5);
-    }
-
-    .btn-secondary:hover {
-      border-color: #f472b6;
-      box-shadow: 0 6px 20px rgba(244, 114, 182, 0.4);
-    }
-
-    .hero-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-      width: 100%;
-      max-width: 980px;
-      margin: 8px 0 20px;
-    }
-
-    .hero-card {
-      background: linear-gradient(145deg, #1e293b, #0f172a);
-      border: 2px solid #334155;
-      border-radius: 16px;
-      padding: 14px 12px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      position: relative;
-    }
-
-    .hero-card:hover {
-      border-color: #38bdf8;
-      transform: translateY(-4px);
-      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.3);
-    }
-
-    .hero-card.selected {
-      border-color: #facc15;
-      background: linear-gradient(145deg, #1e1b4b, #0f172a);
-      box-shadow: 0 0 24px rgba(250, 204, 21, 0.45);
-      transform: translateY(-4px);
-    }
-
-    .hero-card.selected::after {
-      content: '✓ 선택됨';
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: #facc15;
-      color: #090d16;
-      font-size: 0.7rem;
-      font-weight: 900;
-      padding: 2px 7px;
-      border-radius: 10px;
-    }
-
-    .hero-preview-canvas {
-      width: 84px;
-      height: 84px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(15, 23, 42, 0.6) 75%);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-    }
-
-    .hero-stat-list {
-      width: 100%;
-      text-align: left;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      background: rgba(15, 23, 42, 0.75);
-      padding: 7px 9px;
-      border-radius: 10px;
-      line-height: 1.5;
-    }
-
-    .upgrade-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      width: 100%;
-      max-width: 820px;
-      margin-top: 12px;
-    }
-
-    .card {
-      background: linear-gradient(145deg, #1e293b, #0f172a);
-      border: 2px solid #334155;
-      border-radius: 16px;
-      padding: 18px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .card:hover {
-      border-color: #38bdf8;
-      transform: translateY(-5px);
-      box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
-    }
-
-    .card.evolution-card {
-      background: linear-gradient(145deg, #3b0764, #1e1b4b);
-      border: 2px solid #facc15;
-      box-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
-    }
-
-    .card.evolution-card:hover {
-      border-color: #fef08a;
-      box-shadow: 0 8px 30px rgba(250, 204, 21, 0.65);
-    }
-
-    .card-icon {
-      font-size: 2.5rem;
-    }
-
-    .card-title {
-      font-size: 1.1rem;
-      font-weight: bold;
-      color: #f8fafc;
-    }
-
-    .card-desc {
-      font-size: 0.86rem;
-      color: #cbd5e1;
-      line-height: 1.45;
-    }
-
-    .card-synergy {
-      font-size: 0.78rem;
-      color: #fde047;
-      background: rgba(250, 204, 21, 0.12);
-      padding: 3px 8px;
-      border-radius: 8px;
-      margin-top: 2px;
-    }
-
-    .card-tag {
-      font-size: 0.74rem;
-      padding: 3px 10px;
-      border-radius: 12px;
-      background: rgba(56, 189, 248, 0.18);
-      color: #38bdf8;
-      font-weight: bold;
-    }
-
-    .card-tag.new-weapon {
-      background: rgba(244, 114, 182, 0.2);
-      color: #f472b6;
-    }
-
-    .card-tag.passive-tag {
-      background: rgba(52, 211, 153, 0.2);
-      color: #34d399;
-    }
-
-    .card-tag.evo-tag {
-      background: #facc15;
-      color: #090d16;
-      font-weight: 900;
-    }
-
-    /* 시작 화면 무기 5개 덱 선택 패널 */
-    .loadout-section {
-      width: 100%;
-      max-width: 980px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1.5px solid rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
-      padding: 12px 16px;
-      margin: 0 0 18px;
-    }
-
-    .loadout-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-size: 0.9rem;
-      font-weight: bold;
-      color: #e2e8f0;
-    }
-
-    .loadout-count {
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.15);
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.82rem;
-    }
-
-    .loadout-count.ready {
-      color: #4ade80;
-      background: rgba(74, 222, 128, 0.18);
-    }
-
-    .loadout-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-    }
-
-    .loadout-item {
-      background: #1e293b;
-      border: 1.5px solid #334155;
-      border-radius: 12px;
-      padding: 8px 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      position: relative;
-    }
-
-    .loadout-item:hover:not(.disabled) {
-      border-color: #38bdf8;
-      transform: translateY(-2px);
-    }
-
-    .loadout-item.picked {
-      background: linear-gradient(145deg, #1e3a8a, #0f172a);
-      border-color: #38bdf8;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
-    }
-
-    .loadout-item.picked.starter {
-      border-color: #facc15;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
-    }
-
-    .loadout-item.disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
-
-    .loadout-badge {
-      position: absolute;
-      top: 4px;
-      right: 5px;
-      font-size: 0.65rem;
-      font-weight: 900;
-      padding: 1px 5px;
-      border-radius: 6px;
-      background: #38bdf8;
-      color: #090d16;
-    }
-
-    .loadout-item.starter .loadout-badge {
-      background: #facc15;
-    }
-
-
-    #joystickZone {
-      position: absolute;
-      inset: 0;
-      z-index: 5;
-      touch-action: none;
-    }
-
-    .title-bar-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-
-    .map-trigger-box {
-      width: 180px;
-      background: linear-gradient(145deg, #1e293b, #0f172a);
-      border: 2px solid #334155;
-      border-radius: 14px;
-      padding: 6px 8px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.2s ease;
-    }
-
-    .map-trigger-box:hover {
-      border-color: #38bdf8;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
-    }
-
-    .map-trigger-box canvas,
-    .map-card-canvas {
-      border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      display: block;
-    }
-
-    .map-trigger-label {
-      font-size: 0.78rem;
-      font-weight: bold;
-      color: #fde047;
-    }
-
-    .map-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, 220px);
-      justify-content: center;
-      gap: 20px;
-      width: 100%;
-      max-width: 720px;
-      margin: 14px 0 24px;
-    }
-
-    .map-cards .hero-card {
-      aspect-ratio: 1 / 1;
-      width: 220px;
-      height: 220px;
-      justify-content: center;
-      padding: 12px;
-    }
-
-    /* 상단 볼륨 조절 슬라이더 바 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body,
+html {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #767676;
+  font-family:
+    "Pretendard",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #fff;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 14px 20px;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  z-index: 15;
+}
+
+.hud-col {
+  flex: 1;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.hud-col.right {
+  align-items: flex-end;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.hud-col.right .hud-row {
+  justify-content: flex-end;
+}
+
+/* 모든 상단 메뉴 글씨 크기(0.92rem) 및 높이 통일 */
+.stat-badge,
+.hero-select,
+.hud-btn,
+.weapon-slot {
+  font-size: 0.92rem;
+  font-weight: bold;
+  line-height: 1.2;
+  height: 34px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.stat-badge {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(56, 189, 248, 0.4);
+  padding: 0 13px;
+  border-radius: 0px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+}
+
+.hero-select {
+  pointer-events: auto;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #f8fafc;
+  border: 1.5px solid #38bdf8;
+  padding: 0 14px;
+  border-radius: 0px;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25);
+  transition: all 0.18s ease;
+}
+
+.hero-select:hover {
+  border-color: #f472b6;
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.5);
+}
+
+.hero-select option {
+  background-color: #0f172a;
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.92rem;
+}
+
+.hud-btn {
+  pointer-events: auto;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #f8fafc;
+  border: 1.5px solid #38bdf8;
+  padding: 0 14px;
+  border-radius: 0px;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25);
+  transition: all 0.18s ease;
+  gap: 5px;
+}
+
+/* 초월 ON/OFF 시 가로 폭 고정 */
+#evoToggleBtn {
+  min-width: 114px;
+}
+
+.hud-btn:hover {
+  border-color: #facc15;
+  transform: translateY(-1px);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+}
+
+.hud-btn:active {
+  transform: translateY(1px);
+}
+
+.hud-btn.paused {
+  background: linear-gradient(135deg, #b45309, #78350f);
+  border-color: #facc15;
+  color: #fef08a;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+}
+
+.hud-btn.new-game-btn {
+  border-color: #f472b6;
+  box-shadow: 0 2px 10px rgba(244, 114, 182, 0.25);
+}
+
+.hud-btn.new-game-btn:hover {
+  border-color: #fb7185;
+  box-shadow: 0 0 14px rgba(251, 113, 133, 0.5);
+}
+
+/* 경험치 바와 피통 바 폭 동일하게 고정 */
+.xp-bar-container,
+.hp-bar-container {
+  width: 100%;
+  height: 19px;
+  background: rgba(15, 23, 42, 0.9);
+  border-radius: 0px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.xp-bar-container {
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+}
+
+.hp-bar-container {
+  border: 1.5px solid rgba(239, 68, 68, 0.55);
+}
+
+#xpBarFill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #06b6d4, #10b981);
+  transition: width 0.15s ease-out;
+}
+
+#hpBarFill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #dc2626, #f87171);
+  transition: width 0.1s ease-out;
+}
+
+.weapon-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+}
+
+#passiveBar {
+  justify-content: flex-end;
+}
+
+.weapon-slot {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0px;
+  padding: 0 10px;
+  gap: 5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.weapon-slot span:first-child {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.weapon-slot.evolved {
+  background: linear-gradient(
+    135deg,
+    rgba(126, 34, 206, 0.85),
+    rgba(190, 24, 93, 0.85)
+  );
+  border: 1.5px solid #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
+}
+
+.weapon-slot.passive {
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.weapon-lv {
+  color: #38bdf8;
+  font-weight: 800;
+}
+
+.weapon-slot.evolved .weapon-lv {
+  color: #fde047;
+}
+
+.weapon-slot.passive .weapon-lv {
+  color: #34d399;
+}
+
+#dashIndicator {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  padding: 7px 16px;
+  border-radius: 20px;
+  font-size: 0.88rem;
+  font-weight: bold;
+  color: #e0f2fe;
+  pointer-events: none;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.9);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 20;
+  padding: 20px;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.pause-overlay {
+  z-index: 14;
+  background: rgba(9, 13, 22, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.hidden {
+  display: none !important;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+  letter-spacing: -1px;
+}
+
+p.subtitle {
+  color: #cbd5e1;
+  font-size: 0.95rem;
+  margin-bottom: 16px;
+  max-width: 720px;
+  line-height: 1.55;
+}
+
+.btn {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: white;
+  border: none;
+  padding: 14px 44px;
+  font-size: 1.18rem;
+  font-weight: bold;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.55);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(124, 58, 237, 0.8);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #334155, #1e293b);
+  border: 1.5px solid #64748b;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.5);
+}
+
+.btn-secondary:hover {
+  border-color: #f472b6;
+  box-shadow: 0 6px 20px rgba(244, 114, 182, 0.4);
+}
+
+.hero-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 980px;
+  margin: 8px 0 20px;
+}
+
+.hero-card {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 2px solid #334155;
+  border-radius: 16px;
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+.hero-card:hover {
+  border-color: #38bdf8;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.3);
+}
+
+.hero-card.selected {
+  border-color: #facc15;
+  background: linear-gradient(145deg, #1e1b4b, #0f172a);
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.45);
+  transform: translateY(-4px);
+}
+
+.hero-card.selected::after {
+  content: "✓ 선택됨";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #facc15;
+  color: #090d16;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.hero-preview-canvas {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.18) 0%,
+    rgba(15, 23, 42, 0.6) 75%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.hero-stat-list {
+  width: 100%;
+  text-align: left;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.75);
+  padding: 7px 9px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.upgrade-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 820px;
+  margin-top: 12px;
+}
+
+.card {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 2px solid #334155;
+  border-radius: 16px;
+  padding: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.card:hover {
+  border-color: #38bdf8;
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+}
+
+.card.evolution-card {
+  background: linear-gradient(145deg, #3b0764, #1e1b4b);
+  border: 2px solid #facc15;
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
+}
+
+.card.evolution-card:hover {
+  border-color: #fef08a;
+  box-shadow: 0 8px 30px rgba(250, 204, 21, 0.65);
+}
+
+.card-icon {
+  font-size: 2.5rem;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #f8fafc;
+}
+
+.card-desc {
+  font-size: 0.86rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.card-synergy {
+  font-size: 0.78rem;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+  padding: 3px 8px;
+  border-radius: 8px;
+  margin-top: 2px;
+}
+
+.card-tag {
+  font-size: 0.74rem;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  font-weight: bold;
+}
+
+.card-tag.new-weapon {
+  background: rgba(244, 114, 182, 0.2);
+  color: #f472b6;
+}
+
+.card-tag.passive-tag {
+  background: rgba(52, 211, 153, 0.2);
+  color: #34d399;
+}
+
+.card-tag.evo-tag {
+  background: #facc15;
+  color: #090d16;
+  font-weight: 900;
+}
+
+/* 시작 화면 무기 5개 덱 선택 패널 */
+.loadout-section {
+  width: 100%;
+  max-width: 980px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin: 0 0 18px;
+}
+
+.loadout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #e2e8f0;
+}
+
+.loadout-count {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+}
+
+.loadout-count.ready {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.18);
+}
+
+.loadout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.loadout-item {
+  background: #1e293b;
+  border: 1.5px solid #334155;
+  border-radius: 12px;
+  padding: 8px 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+}
+
+.loadout-item:hover:not(.disabled) {
+  border-color: #38bdf8;
+  transform: translateY(-2px);
+}
+
+.loadout-item.picked {
+  background: linear-gradient(145deg, #1e3a8a, #0f172a);
+  border-color: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.loadout-item.picked.starter {
+  border-color: #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+}
+
+.loadout-item.disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.loadout-badge {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #38bdf8;
+  color: #090d16;
+}
+
+.loadout-item.starter .loadout-badge {
+  background: #facc15;
+}
+
+#joystickZone {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: none;
+}
+
+.title-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.map-trigger-box {
+  width: 180px;
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 2px solid #334155;
+  border-radius: 14px;
+  padding: 6px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s ease;
+}
+
+.map-trigger-box:hover {
+  border-color: #38bdf8;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
+}
+
+.map-trigger-box canvas,
+.map-card-canvas {
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  display: block;
+}
+
+.map-trigger-label {
+  font-size: 0.78rem;
+  font-weight: bold;
+  color: #fde047;
+}
+
+.map-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 220px);
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 720px;
+  margin: 14px 0 24px;
+}
+
+.map-cards .hero-card {
+  aspect-ratio: 1 / 1;
+  width: 220px;
+  height: 220px;
+  justify-content: center;
+  padding: 12px;
+}
+
+/* 상단 볼륨 조절 슬라이더 바 */
 .volume-control {
   pointer-events: auto;
   background: linear-gradient(135deg, #0f172a, #1e293b);
@@ -678,8 +693,21 @@
   accent-color: #38bdf8;
   cursor: pointer;
 }
+
+/* PC에서는 모바일 전용 최대화 버튼 숨김 */
+.mobile-only-btn {
+  display: none;
+}
+
 /* 모바일 환경 UI 및 터치 가독성 최적화 */
 @media (max-width: 900px) {
+  .mobile-only-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* ... 기존 모바일 CSS 그대로 유지 ... */
+
   #hud {
     padding: 8px 10px;
     gap: 8px;
