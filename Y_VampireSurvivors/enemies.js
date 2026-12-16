@@ -8,6 +8,7 @@ const ENEMY_XP = {
   orangeMushroom: 6, // 주황버섯 (새끼 적군: Lv.2~)
   wingSlime: 8, // 날개 슬라임 (새끼 아종: Lv.4~) <-- 추가
   skeleton: 10, // 해골 마법사 (Lv.5~)
+  pumpkin: 12, // 꼬마 호박 마왕
   spider: 14, // 맹독 거미 (돌격형: Lv.7~, 보라색 보석 공유)
   golem: 30, // 골렘 (Lv.10~)
   ghost: 40, // 왕유령 (Lv.15~)
@@ -55,6 +56,8 @@ function spawnEnemy(
   forceBoss = false,
   isKingBoss = false,
   isPumpkinBoss = false,
+  isMushroomBoss = false,
+  isBatBoss = false,
 ) {
   const angle = Math.random() * Math.PI * 2;
   const dist =
@@ -113,7 +116,50 @@ function spawnEnemy(
       true,
     );
     screenShake = 16;
+
+    // 2) else if (isPumpkinBoss) { ... screenShake = 16; } 바로 뒤에 추가
+  } else if (isMushroomBoss) {
+    Object.assign(monster, {
+      type: "mushroomBoss",
+      isBoss: true,
+      isKingBoss: true, // 처치 시 15% 왕보석 드롭 공유
+      radius: 34,
+      speed: 48,
+      hp: 1050 * scale,
+      maxHp: 1050 * scale,
+      xpValue: 0,
+      damage: 34,
+    });
+    spawnFloatingText(
+      player.x,
+      player.y - 75,
+      "🍄 대왕 꿀렁 버섯 출현! (경험치 15% 왕보석) 🍄",
+      "#f87171",
+      true,
+    );
+    screenShake = 16;
+  } else if (isBatBoss) {
+    Object.assign(monster, {
+      type: "batBoss",
+      isBoss: true,
+      isKingBoss: true, // 처치 시 15% 왕보석 드롭 공유
+      radius: 32,
+      speed: 68, // 다른 준보스보다 조금 더 날렵한 비행 속도
+      hp: 1050 * scale,
+      maxHp: 1050 * scale,
+      xpValue: 0,
+      damage: 34,
+    });
+    spawnFloatingText(
+      player.x,
+      player.y - 75,
+      "🦇 흡혈 박쥐 대왕 출현! (경험치 15% 왕보석) 🦇",
+      "#c084fc",
+      true,
+    );
+    screenShake = 16;
   } else if (forceBoss) {
+
     Object.assign(monster, {
       type: "boss",
       isBoss: true,
@@ -126,12 +172,12 @@ function spawnEnemy(
     });
     spawnFloatingText(
       player.x,
-      player.y - 65,
-      "⚠️ 어비스 데몬 로드 보스 출현! ⚠️",
+      player.y - 75,
+      "⚠️ 어비스 데몬 로드 출현! ⚠️",
       "#facc15",
       true,
     );
-    screenShake = 12;
+    screenShake = 16;
   } else if (player.level >= 20 && r > 0.94)
     Object.assign(monster, {
       type: "dokkaebi",
@@ -165,7 +211,39 @@ function spawnEnemy(
       damage: 22,
       attackTimer: 6.0,
     });
-  else if (player.level >= 7 && r > 0.81) {
+  else if (player.level >= 4 && r > 0.78) {
+    const count = 3 + Math.floor(Math.random() * 3); // 3~5마리
+
+    for (let i = 0; i < count; i++) {
+      const offsetAngle = Math.random() * Math.PI * 2;
+      const offsetDist = i === 0 ? 0 : 22 + Math.random() * 35;
+
+      enemies.push({
+        x: monster.x + Math.cos(offsetAngle) * offsetDist,
+        y: monster.y + Math.sin(offsetAngle) * offsetDist,
+
+        type: "pumpkin",
+
+        isBoss: false,
+        hitFlash: 0,
+        squash: 0,
+        animPhase: Math.random() * Math.PI * 2,
+
+        attackTimer: 99.0,
+
+        radius: 14,
+        speed: 115,
+
+        hp: 40 * scale,
+        maxHp: 40 * scale,
+
+        xpValue: ENEMY_XP.pumpkin,
+        damage: 11,
+      });
+    }
+
+    return count;
+  } else if (player.level >= 7 && r > 0.81) {
     const count = 3 + Math.floor(Math.random() * 2); // 맹독 거미 3 ~ 4마리 무리 출현
     for (let i = 0; i < count; i++) {
       const offsetAngle = Math.random() * Math.PI * 2;
@@ -389,8 +467,12 @@ function drawMonster(e) {
   if (
     e.type !== "kingBoss" &&
     e.type !== "wingSlime" &&
-    e.type !== "pumpkinBoss"
+    e.type !== "pumpkinBoss" &&
+    e.type !== "pumpkin" &&
+    e.type !== "mushroomBoss" &&
+    e.type !== "batBoss"
   ) {
+
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath();
     ctx.ellipse(
@@ -407,7 +489,7 @@ function drawMonster(e) {
   if (e.squash > 0) ctx.scale(1 + e.squash, 1 - e.squash * 0.8);
   const flash = e.hitFlash > 0;
 
-  if (e.type === "pumpkinBoss") {
+  if (e.type === "pumpkinBoss" || e.type === "pumpkin") {
     const t = e.animPhase * 1.4;
     const hoverY = Math.sin(t * 2) * 5;
     const facing = player.x >= e.x ? 1 : -1;
@@ -415,16 +497,20 @@ function drawMonster(e) {
     const isDashing = e.dashState === "dash";
     const isStunned = e.dashState === "stun";
 
-    // 1. 발밑 그림자
     ctx.save();
-    const shadowScale = 1 - Math.sin(t * 2) * 0.08;
-    ctx.fillStyle = "rgba(15, 10, 25, 0.38)";
-    ctx.beginPath();
-    ctx.ellipse(0, 35, 38 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
 
-    ctx.save();
+    if (e.type === "pumpkin") {
+      ctx.scale(0.45, 0.45);
+    }
+      // 1. 발밑 그림자
+      ctx.save();
+      const shadowScale = 1 - Math.sin(t * 2) * 0.08;
+      ctx.fillStyle = "rgba(15, 10, 25, 0.38)";
+      ctx.beginPath();
+      ctx.ellipse(0, 35, 38 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    
     ctx.translate(0, hoverY);
 
     if (isDashing && !flash) {
@@ -1170,6 +1256,7 @@ function drawMonster(e) {
     ctx.arc(-5, -2, 2.5, 0, Math.PI * 2);
     ctx.arc(5, -2, 2.5, 0, Math.PI * 2);
     ctx.fill();
+
   } else if (e.type === "bat") {
     const flap = Math.sin(e.animPhase) * 8;
     ctx.fillStyle = flash ? "#fff" : "#9333ea";
@@ -1186,7 +1273,147 @@ function drawMonster(e) {
     ctx.fillStyle = "#f43f5e";
     ctx.fillRect(-4, -2, 2.5, 2.5);
     ctx.fillRect(1.5, -2, 2.5, 2.5);
+  } else if (e.type === "batBoss") {
+    const flap = Math.sin(e.animPhase * 0.85) * 8;
+    const hoverY = Math.sin(e.animPhase * 0.45) * 4;
+
+    // 1. 발밑 전용 그림자 (날개짓에 맞춰 살짝 크기 변화)
+    ctx.save();
+    const shadowScale = 1 - Math.sin(e.animPhase * 0.85) * 0.08;
+    ctx.fillStyle = "rgba(15, 10, 25, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(0, 32, 34 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(0, hoverY);
+    ctx.scale(2.8, 2.8); // 기존 박쥐의 2.8배 확대
+
+    if (!flash) {
+      ctx.shadowColor = "rgba(168, 85, 247, 0.55)";
+      ctx.shadowBlur = 10;
+    }
+
+    ctx.fillStyle = flash ? "#ffffff" : "#9333ea";
+    ctx.strokeStyle = flash ? "#ffffff" : "#2e1065"; // 짙은 보라색 외곽선
+    ctx.lineWidth = 1.1;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    // 2. 위쪽 관절 꺾임(분절 흔적)이 있는 박쥐 날개
+    for (const dir of [-1, 1]) {
+      const jointX = dir * 13;
+      const jointY = -6.5 + flap * 0.55;
+      const tipX = dir * 24;
+      const tipY = -1 + flap;
+
+      ctx.beginPath();
+      ctx.moveTo(dir * 5, -1.5);
+      // 위쪽 날개선 1차: 어깨 -> 날개 위쪽 관절까지
+      ctx.quadraticCurveTo(dir * 9, -6.5 + flap * 0.3, jointX, jointY);
+      // 날개 위쪽 관절 돌기(분절 흔적)
+      ctx.lineTo(dir * 13.6, jointY - 1.8);
+      ctx.lineTo(dir * 14.3, jointY + 0.3);
+      // 위쪽 날개선 2차: 관절 -> 날개 끝까지 꺾이며 뻗음
+      ctx.quadraticCurveTo(dir * 19, -5.5 + flap * 0.85, tipX, tipY);
+      // 아래쪽 3단 물갈퀴 굴곡
+      ctx.quadraticCurveTo(dir * 19, 0.5 + flap * 0.8, dir * 17, 4.5 + flap * 0.7);
+      ctx.quadraticCurveTo(dir * 13.5, 2.2 + flap * 0.5, dir * 12, 5.2 + flap * 0.4);
+      ctx.quadraticCurveTo(dir * 8.5, 3.2 + flap * 0.2, dir * 6, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 관절에서 아래 물갈퀴 끝으로 이어지는 분절(뼈대) 선
+      if (!flash) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(46, 16, 101, 0.65)";
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(jointX, jointY);
+        ctx.quadraticCurveTo(dir * 15.5, -1 + flap * 0.65, dir * 17, 4.5 + flap * 0.7);
+        ctx.moveTo(jointX, jointY);
+        ctx.quadraticCurveTo(dir * 12.5, 0 + flap * 0.45, dir * 12, 5.2 + flap * 0.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.shadowBlur = 0;
+
+    // 3. 뾰족한 박쥐 귀 (좌우) + 안쪽 연보라 귓바퀴
+    for (const dir of [-1, 1]) {
+      ctx.fillStyle = flash ? "#ffffff" : "#7e22ce";
+      ctx.beginPath();
+      ctx.moveTo(dir * 3, -6);
+      ctx.lineTo(dir * 7.5, -13.5);
+      ctx.lineTo(dir * 7.5, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (!flash) {
+        ctx.fillStyle = "#e9d5ff";
+        ctx.beginPath();
+        ctx.moveTo(dir * 4.2, -6.5);
+        ctx.lineTo(dir * 6.8, -11.2);
+        ctx.lineTo(dir * 6.8, -5.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 4. 기존 둥근 몸통 + 선명한 외곽선
+    ctx.fillStyle = flash ? "#ffffff" : "#9333ea";
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 5. 2배 커진 또렷한 박쥐 눈 & 하얀 송곳니 2개
+    if (!flash) {
+      for (const dir of [-1, 1]) {
+        const eyeX = dir * 3.4;
+        const eyeY = -1.6;
+
+        // 흰자위 (2배 크기의 둥근 눈)
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(eyeX, eyeY, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#2e1065";
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+
+        // 붉은 눈동자
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(eyeX - dir * 0.3, eyeY + 0.2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 눈동자 하이라이트 반짝임
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(eyeX - dir * 0.6, eyeY - 0.4, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 귀여운 뱀파이어 송곳니 2개
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(-2.6, 2.6);
+      ctx.lineTo(-1.6, 4.9);
+      ctx.lineTo(-0.8, 2.6);
+      ctx.moveTo(2.6, 2.6);
+      ctx.lineTo(1.6, 4.9);
+      ctx.lineTo(0.8, 2.6);
+      ctx.fill();
+    }
+
+    ctx.restore();
   } else if (e.type === "skeleton") {
+
     ctx.translate(0, Math.sin(e.animPhase * 0.9) * 3);
     drawPoly(
       [
@@ -1766,6 +1993,148 @@ function drawMonster(e) {
         false,
       );
     }
+  } else if (e.type === "mushroomBoss") {
+    const t = e.animPhase * 1.3;
+    const isCharging = e.throwState === "charge";
+    const isCooldown = e.throwState === "cooldown";
+    const wobble = isCharging
+      ? Math.sin(e.animPhase * 35) * 0.12
+      : Math.sin(t * 2.0);
+    const scaleX = (1 - wobble * 0.08) * (isCharging ? 1.15 : 1.0);
+    const scaleY = (1 + wobble * 0.1) * (isCharging ? 1.12 : 1.0);
+    const facing = player.x >= e.x ? -1 : 1;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(20, 10, 10, 0.36)";
+    ctx.beginPath();
+    ctx.ellipse(0, 34, 40, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.scale(2.15, 2.15);
+    ctx.scale(facing, 1);
+    ctx.translate(0, 14);
+    ctx.scale(scaleX, scaleY);
+    ctx.translate(0, -14);
+
+    if (!flash) {
+      ctx.shadowColor = isCharging
+        ? "rgba(248, 113, 113, 0.8)"
+        : "rgba(251, 146, 60, 0.45)";
+      ctx.shadowBlur = isCharging ? 12 : 7;
+    }
+
+    const stemGrad = ctx.createLinearGradient(-4, -2, 12, 16);
+    if (flash) {
+      stemGrad.addColorStop(0, "#ffffff");
+      stemGrad.addColorStop(1, "#f8fafc");
+    } else {
+      stemGrad.addColorStop(0, "#f5efe6");
+      stemGrad.addColorStop(0.65, "#e7dccb");
+      stemGrad.addColorStop(1, "#cbbba0");
+    }
+    ctx.fillStyle = stemGrad;
+    ctx.beginPath();
+    ctx.moveTo(-4, -3);
+    ctx.quadraticCurveTo(-2, 7, -6, 13);
+    ctx.bezierCurveTo(-7, 17, 13, 18, 13, 13);
+    ctx.quadraticCurveTo(8, 6, 8, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    if (!flash) {
+      ctx.fillStyle = "rgba(120, 90, 60, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(2, 0, 7, 3, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.rotate(-0.22 + wobble * 0.04);
+    const capRegrow = isCooldown
+      ? 0.65 + 0.35 * (1 - Math.max(0, e.throwTimer) / 1.4)
+      : 1.0;
+    ctx.scale(capRegrow, capRegrow);
+
+    drawMushroomCap(ctx, flash);
+
+    if (!flash) {
+      ctx.fillStyle = "#fde047";
+      ctx.strokeStyle = "#854d0e";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(0, -23);
+      ctx.lineTo(2, -19.5);
+      ctx.lineTo(6, -19.5);
+      ctx.lineTo(3, -17);
+      ctx.lineTo(4, -13.5);
+      ctx.lineTo(0, -15.5);
+      ctx.lineTo(-4, -13.5);
+      ctx.lineTo(-3, -17);
+      ctx.lineTo(-6, -19.5);
+      ctx.lineTo(-2, -19.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  } else if (e.type === "pumpkin") {
+    ctx.save();
+
+    const t = e.animPhase * 1.4;
+    const hoverY = Math.sin(t * 2) * 2;
+
+    ctx.translate(0, hoverY);
+
+    // 호박 몸통
+    ctx.fillStyle = "#fb923c";
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 눈
+    ctx.fillStyle = "#111";
+
+    ctx.beginPath();
+    ctx.moveTo(-6, -2);
+    ctx.lineTo(-2, -6);
+    ctx.lineTo(-2, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(6, -2);
+    ctx.lineTo(2, -6);
+    ctx.lineTo(2, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // 입
+    ctx.beginPath();
+    ctx.moveTo(-6, 4);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(6, 4);
+    ctx.stroke();
+
+    // 꼭지
+    ctx.strokeStyle = "#166534";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(0, -16);
+    ctx.stroke();
+
+    ctx.restore();
   } else if (e.type === "orangeMushroom") {
     const t = e.animPhase * 1.4;
     // 위아래로 부드럽게 꿀렁대는 사인파 (점프 대신 탱글탱글한 꿀렁임)
@@ -1888,4 +2257,57 @@ function drawMonster(e) {
     ctx.fillRect(-barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), barH);
   }
   ctx.restore();
+}
+function drawMushroomCap(ctx, flash) {
+  const capGrad = ctx.createRadialGradient(-5, -13, 3, 0, -6, 22);
+  if (flash) {
+    capGrad.addColorStop(0, "#ffffff");
+    capGrad.addColorStop(1, "#fee2e2");
+  } else {
+    capGrad.addColorStop(0, "#ff5c5c");
+    capGrad.addColorStop(0.5, "#e61919");
+    capGrad.addColorStop(0.88, "#b91c1c");
+    capGrad.addColorStop(1, "#881313");
+  }
+
+  ctx.fillStyle = capGrad;
+  ctx.beginPath();
+  ctx.moveTo(-19, -2);
+  ctx.bezierCurveTo(-20, -21, 20, -21, 19, -2);
+  ctx.bezierCurveTo(18, 4, -18, 4, -19, -2);
+  ctx.closePath();
+  ctx.fill();
+
+  if (!flash) {
+    ctx.fillStyle = "#f4efe6";
+
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 5.2, 4.6, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(-1, -14.5, 4.2, 2.3, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(-10.5, -10.5, 3.6, 2.4, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(-14.5, -3.5, 2.6, 3.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(9.5, -10.5, 3.8, 2.4, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(13, -3, 3.2, 2.7, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.beginPath();
+    ctx.ellipse(-6, -13, 6, 2.2, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }

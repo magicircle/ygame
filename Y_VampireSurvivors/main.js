@@ -298,6 +298,7 @@ let player = {},
 let blackholes = []; // ◀ 추가
 let orbitalBeams = []; // ◀ 오비탈 빔 연출 이펙트 배열
 let bossShockwaves = []; // ◀ 킹왕짱 슬라임 점프 찍기 충격파 배열
+let bossProjectiles = []; // ◀ 대왕 꿀렁 버섯 던지기 투사체 배열
 
 function getStats() {
   const p = player.passives;
@@ -468,6 +469,7 @@ function initGame() {
   blackholes = [];
   orbitalBeams = [];
   bossShockwaves = [];
+  bossProjectiles = [];
 
   elapsedTime = 0;
   nextBossTime = BOSS_INTERVAL;
@@ -829,10 +831,16 @@ function update(dt) {
     !enemies.some((e) => e.isKingBoss)
   ) {
     lastKingBossLevel = player.level;
-    if (player.level % 2 === 1) {
-      spawnEnemy(false, false, true); // 홀수 레벨: 호박 마왕
+
+    const mod = player.level % 4;
+    if (mod === 1) {
+      spawnEnemy(false, false, true, false, false); // 5, 9, 13... 레벨: 호박 마왕
+    } else if (mod === 2) {
+      spawnEnemy(false, true, false, false, false); // 6, 10, 14... 레벨: 킹왕짱 슬라임
+    } else if (mod === 3) {
+      spawnEnemy(false, false, false, true, false); // 7, 11, 15... 레벨: 대왕 꿀렁 버섯
     } else {
-      spawnEnemy(false, true, false); // 짝수 레벨: 킹왕짱 슬라임
+      spawnEnemy(false, false, false, false, true); // 8, 12, 16... 레벨: 흡혈 박쥐 대왕
     }
   }
 
@@ -1888,6 +1896,77 @@ function update(dt) {
           e.dashTimer = 3.8;
         }
       }
+    } else if (e.type === "mushroomBoss") {
+      if (e.throwState === undefined) {
+        e.throwState = "walk";
+        e.throwTimer = 2.6;
+        e.throwAngle = 0;
+      }
+
+      e.throwTimer -= dt;
+
+      if (e.throwState === "walk") {
+        const moveSpeed =
+          e.speed * (0.75 + 0.35 * Math.abs(Math.sin(e.animPhase * 1.3)));
+        e.x += Math.cos(angle) * moveSpeed * dt;
+        e.y += Math.sin(angle) * moveSpeed * dt;
+
+        if (e.throwTimer <= 0 && dist < 480) {
+          e.throwState = "charge";
+          e.throwTimer = 0.85;
+          e.throwAngle = angle;
+        }
+      } else if (e.throwState === "charge") {
+        if (e.throwTimer <= 0) {
+          e.throwState = "cooldown";
+          e.throwTimer = 1.4;
+          playSFX("shoot");
+
+          for (const offset of [-0.32, 0, 0.32]) {
+            const shotAng = e.throwAngle + offset;
+            bossProjectiles.push({
+              x: e.x,
+              y: e.y - 10,
+              vx: Math.cos(shotAng) * 340,
+              vy: Math.sin(shotAng) * 340,
+              rot: Math.random() * Math.PI * 2,
+              life: 2.2,
+              radius: 13,
+              damage: Math.round(e.damage * 1.15),
+            });
+          }
+        }
+      } else if (e.throwState === "cooldown") {
+        e.x += Math.cos(angle) * (e.speed * 0.6) * dt;
+        e.y += Math.sin(angle) * (e.speed * 0.6) * dt;
+
+        if (e.throwTimer <= 0) {
+          e.throwState = "walk";
+          e.throwTimer = 2.6;
+        }
+      }
+    } else if (e.type === "batBoss") {
+      e.x += Math.cos(angle) * e.speed * dt;
+      e.y += Math.sin(angle) * e.speed * dt;
+
+      if ((e.attackTimer -= dt) <= 0 && dist < 480) {
+        const spreadAngles = [-0.36, -0.18, 0, 0.18, 0.36]; // 부채꼴 5갈래
+        for (const offset of spreadAngles) {
+          const ang = angle + offset;
+          enemyBullets.push({
+            x: e.x + Math.cos(angle) * 18,
+            y: e.y + Math.sin(angle) * 18,
+            vx: Math.cos(ang) * 230,
+            vy: Math.sin(ang) * 230,
+            angle: ang,
+            radius: 11,
+            damage: 18,
+            life: 2.6,
+            shape: "batSonar",
+          });
+        }
+        e.attackTimer = 3.2;
+      }
     } else {
       const moveSpeed =
         e.type === "slime"
@@ -2452,6 +2531,26 @@ function draw() {
 
       ctx.restore();
     }
+
+    if (e.type === "mushroomBoss" && e.throwState === "charge") {
+      const fillRatio = 1 - Math.max(0, e.throwTimer) / 0.85;
+      ctx.save();
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.35 + fillRatio * 0.5})`;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      for (const offset of [-0.32, 0, 0.32]) {
+        const ang = e.throwAngle + offset;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y - 10);
+        ctx.lineTo(
+          e.x + Math.cos(ang) * (420 * fillRatio),
+          e.y - 10 + Math.sin(ang) * (420 * fillRatio),
+        );
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
   }
 
   for (let i = bossShockwaves.length - 1; i >= 0; i--) {
@@ -2474,6 +2573,35 @@ function draw() {
     ctx.beginPath();
     ctx.arc(sw.x, sw.y, sw.radius * 0.78, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+    const bp = bossProjectiles[i];
+    if (gameState === "PLAYING") {
+      bp.x += bp.vx * 0.016;
+      bp.y += bp.vy * 0.016;
+      bp.rot += 0.22;
+      bp.life -= 0.016;
+
+      const pDist = Math.hypot(player.x - bp.x, player.y - bp.y);
+      if (pDist < player.radius + bp.radius && player.dashTimer <= 0) {
+        damagePlayer(bp.damage);
+        bossProjectiles.splice(i, 1);
+        continue;
+      }
+      if (bp.life <= 0) {
+        bossProjectiles.splice(i, 1);
+        continue;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(bp.x, bp.y);
+    ctx.rotate(bp.rot);
+    ctx.scale(0.68, 0.68);
+    ctx.translate(0, 8);
+    drawMushroomCap(ctx, false);
     ctx.restore();
   }
 
@@ -3147,9 +3275,30 @@ function draw() {
       ctx.arc(0, 4, eb.radius * 0.38, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
+    } else if (eb.shape === "batSonar") {
+      ctx.rotate(eb.angle || Math.atan2(eb.vy, eb.vx));
+
+      // 날아갈수록 초음파 파동 호가 조금씩 넓어짐
+      const waveRadius = 11 + (2.6 - eb.life) * 4.0;
+
+      // 바깥쪽 노란색 초음파 파동
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(-4, 0, waveRadius, -0.75, 0.75);
+      ctx.stroke();
+
+      // 안쪽 연보라색 반사 파동
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-8, 0, waveRadius * 0.78, -0.68, 0.68);
+      ctx.stroke();
     } else {
       ctx.save();
       ctx.rotate(Math.atan2(eb.vy, eb.vx));
+
       drawPoly(
         [
           [eb.radius * 0.6, -eb.radius * 0.7],
