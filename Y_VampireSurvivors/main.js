@@ -25,9 +25,13 @@ const ui = {
   heroCardsContainer: $("heroCardsContainer"),
 };
 
+let viewZoom = 1.0;
+
 const resizeCanvas = () => {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
+  // 화면 폭이 1100px 미만이면 모바일로 간주하여 시야 확보 (최소 0.52배까지 축소)
+  viewZoom = canvas.width < 1100 ? Math.max(0.52, canvas.width / 1100) : 1.0;
 };
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
@@ -2086,18 +2090,23 @@ function draw() {
     camera.x,
     camera.y,
     selectedMapKey,
+    viewZoom,
   );
   ctx.save();
   const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 2 : 0;
   const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 2 : 0;
-  ctx.translate(
-    canvas.width / 2 - camera.x + shakeX,
-    canvas.height / 2 - camera.y + shakeY,
-  );
-  const viewLeft = camera.x - canvas.width / 2 - 100,
-    viewRight = camera.x + canvas.width / 2 + 100;
-  const viewTop = camera.y - canvas.height / 2 - 100,
-    viewBottom = camera.y + canvas.height / 2 + 100;
+
+  ctx.translate(canvas.width / 2 + shakeX, canvas.height / 2 + shakeY);
+  ctx.scale(viewZoom, viewZoom);
+  ctx.translate(-camera.x, -camera.y);
+
+  const halfW = (canvas.width / 2) / viewZoom + 120;
+  const halfH = (canvas.height / 2) / viewZoom + 120;
+  const viewLeft = camera.x - halfW,
+    viewRight = camera.x + halfW;
+  const viewTop = camera.y - halfH,
+    viewBottom = camera.y + halfH;
+
 
   // 중력 블랙홀 특이점 소용돌이 그리기 (Lv.1 ~ Lv.5 + 초월 시각 진화)
   for (const bh of blackholes) {
@@ -2318,7 +2327,8 @@ function draw() {
     if (progress < 0.55) {
       const beamAlpha = Math.max(0, 1 - progress / 0.55);
       const beamW = (ob.isEvo ? 36 : 22) * (1 - progress * 0.5);
-      const skyTopY = camera.y - canvas.height / 2 - 120;
+      const skyTopY = camera.y - (canvas.height / 2) / viewZoom - 120;
+
 
       // 외곽 전자기 광선 기둥
       ctx.fillStyle = ob.isEvo

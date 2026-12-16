@@ -73,32 +73,37 @@ function getStonePaverPattern(ctx) {
   return stonePaverPattern;
 }
 
-function drawMapSurface(targetCtx, width, height, camX, camY, mapKey) {
+function drawMapSurface(targetCtx, width, height, camX, camY, mapKey, zoom = 1) {
+  targetCtx.save();
+  targetCtx.scale(zoom, zoom);
+  const vWidth = width / zoom;
+  const vHeight = height / zoom;
+
   if (mapKey === 'stonePaver') {
     const pat = getStonePaverPattern(targetCtx);
-    const tileW = 272; // 136 * 2
-    const left = camX - width / 2;
-    const top = camY - height / 2;
+    const tileW = 272;
+    const left = camX - vWidth / 2;
+    const top = camY - vHeight / 2;
     const offX = ((left % tileW) + tileW) % tileW;
     const offY = ((top % tileW) + tileW) % tileW;
 
     targetCtx.save();
     targetCtx.translate(-offX, -offY);
     targetCtx.fillStyle = pat || '#9ea3a8';
-    targetCtx.fillRect(0, 0, width + tileW, height + tileW);
+    targetCtx.fillRect(0, 0, vWidth + tileW, vHeight + tileW);
     targetCtx.restore();
   } else if (mapKey === 'sandDesert') {
     targetCtx.fillStyle = '#d4a359';
-    targetCtx.fillRect(0, 0, width, height);
+    targetCtx.fillRect(0, 0, vWidth, vHeight);
 
     const duneStep = 180;
-    const dStartX = Math.floor((camX - width / 2) / duneStep) * duneStep;
-    const dStartY = Math.floor((camY - height / 2) / duneStep) * duneStep;
+    const dStartX = Math.floor((camX - vWidth / 2) / duneStep) * duneStep;
+    const dStartY = Math.floor((camY - vHeight / 2) / duneStep) * duneStep;
     targetCtx.fillStyle = 'rgba(168, 112, 46, 0.16)';
-    for (let wx = dStartX; wx < camX + width / 2 + duneStep; wx += duneStep) {
-      for (let wy = dStartY; wy < camY + height / 2 + duneStep; wy += duneStep) {
-        const sx = wx - (camX - width / 2);
-        const sy = wy - (camY - height / 2);
+    for (let wx = dStartX; wx < camX + vWidth / 2 + duneStep; wx += duneStep) {
+      for (let wy = dStartY; wy < camY + vHeight / 2 + duneStep; wy += duneStep) {
+        const sx = wx - (camX - vWidth / 2);
+        const sy = wy - (camY - vHeight / 2);
         targetCtx.beginPath();
         targetCtx.ellipse(sx + 60, sy + 50, 75, 26, 0.25, 0, Math.PI * 2);
         targetCtx.fill();
@@ -106,9 +111,9 @@ function drawMapSurface(targetCtx, width, height, camX, camY, mapKey) {
     }
 
     const tile = 160;
-    const left = camX - width / 2, top = camY - height / 2;
-    const cStart = Math.floor(left / tile) - 1, cEnd = Math.floor((left + width) / tile) + 1;
-    const rStart = Math.floor(top / tile) - 1, rEnd = Math.floor((top + height) / tile) + 1;
+    const left = camX - vWidth / 2, top = camY - vHeight / 2;
+    const cStart = Math.floor(left / tile) - 1, cEnd = Math.floor((left + vWidth) / tile) + 1;
+    const rStart = Math.floor(top / tile) - 1, rEnd = Math.floor((top + vHeight) / tile) + 1;
 
     for (let col = cStart; col <= cEnd; col++) {
       for (let row = rStart; row <= rEnd; row++) {
@@ -135,23 +140,24 @@ function drawMapSurface(targetCtx, width, height, camX, camY, mapKey) {
     }
   } else {
     targetCtx.fillStyle = '#777777';
-    targetCtx.fillRect(0, 0, width, height);
+    targetCtx.fillRect(0, 0, vWidth, vHeight);
     const gridSize = 90;
-    const startX = Math.floor((camX - width / 2) / gridSize) * gridSize;
-    const startY = Math.floor((camY - height / 2) / gridSize) * gridSize;
+    const startX = Math.floor((camX - vWidth / 2) / gridSize) * gridSize;
+    const startY = Math.floor((camY - vHeight / 2) / gridSize) * gridSize;
     targetCtx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
     targetCtx.lineWidth = 1;
     targetCtx.beginPath();
-    for (let wx = startX; wx < camX + width / 2 + gridSize; wx += gridSize) {
-      const sx = wx - (camX - width / 2);
-      targetCtx.moveTo(sx, 0); targetCtx.lineTo(sx, height);
+    for (let wx = startX; wx < camX + vWidth / 2 + gridSize; wx += gridSize) {
+      const sx = wx - (camX - vWidth / 2);
+      targetCtx.moveTo(sx, 0); targetCtx.lineTo(sx, vHeight);
     }
-    for (let wy = startY; wy < camY + height / 2 + gridSize; wy += gridSize) {
-      const sy = wy - (camY - height / 2);
-      targetCtx.moveTo(0, sy); targetCtx.lineTo(width, sy);
+    for (let wy = startY; wy < camY + vHeight / 2 + gridSize; wy += gridSize) {
+      const sy = wy - (camY - vHeight / 2);
+      targetCtx.moveTo(0, sy); targetCtx.lineTo(vWidth, sy);
     }
     targetCtx.stroke();
   }
+  targetCtx.restore();
 }
 
 function updateMapPreview() {

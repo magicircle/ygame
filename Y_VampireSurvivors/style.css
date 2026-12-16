@@ -679,3 +679,78 @@
   cursor: pointer;
 }
 
+/* 모바일 환경 UI 및 터치 가독성 최적화 */
+@media (max-width: 900px) {
+  #hud {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .hud-col {
+    gap: 5px;
+  }
+
+  .hud-row {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .stat-badge,
+  .hero-select,
+  .hud-btn,
+  .weapon-slot {
+    font-size: 0.72rem;
+    height: 26px;
+    padding: 0 7px;
+  }
+
+  #evoToggleBtn {
+    min-width: auto;
+  }
+
+  .volume-control {
+    height: 26px;
+    padding: 0 6px;
+  }
+
+  #volumeSlider {
+    width: 44px;
+  }
+
+  .xp-bar-container,
+  .hp-bar-container {
+    height: 12px;
+  }
+
+  .weapon-bar {
+    min-height: 26px;
+    gap: 4px;
+  }
+
+  #dashIndicator {
+    bottom: 12px;
+    font-size: 0.75rem;
+    padding: 5px 12px;
+  }
+
+  .overlay {
+    justify-content: flex-start;
+    padding-top: 16px;
+    padding-bottom: 24px;
+  }
+
+  .hero-cards {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 8px;
+  }
+
+  .hero-preview-canvas {
+    width: 60px;
+    height: 60px;
+  }
+
+  .loadout-grid {
+    grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+    gap: 6px;
+  }
+}

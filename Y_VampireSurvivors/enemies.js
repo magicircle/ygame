@@ -22,7 +22,7 @@ kingSlimeImg.src = 'k_slime.png';       // 👈 킹왕짱 슬라임 파일명으
 
 function spawnEnemy(forceBoss = false, isKingBoss = false) {
   const angle = Math.random() * Math.PI * 2;
-  const dist = Math.hypot(canvas.width / 2, canvas.height / 2) + 80;
+  const dist = Math.hypot((canvas.width / 2) / viewZoom, (canvas.height / 2) / viewZoom) + 80;
 
   const scale = 1 + (player.level - 1) * 0.5;
   const r = Math.random();
@@ -126,7 +126,8 @@ function spawnEnemy(forceBoss = false, isKingBoss = false) {
 function spawnBatSwarm() {
   const count = 12 + Math.floor(Math.random() * 7); // 12 ~ 18마리 랜덤 출현
   const baseAngle = Math.random() * Math.PI * 2;
-  const dist = Math.hypot(canvas.width / 2, canvas.height / 2) + 80;
+  const dist = Math.hypot((canvas.width / 2) / viewZoom, (canvas.height / 2) / viewZoom) + 80;
+
   const centerX = player.x + Math.cos(baseAngle) * dist;
   const centerY = player.y + Math.sin(baseAngle) * dist;
   const scale = 1 + (player.level - 1) * 0.5;
