@@ -1,0 +1,718 @@
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background-color: #124f31;
+      color: #fff;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 상단 헤더 및 볼륨·원본 이미지 조절 바 (배경·테두리 투명 통일) */
+    header {
+      background: transparent;
+      border: none;
+      padding: 6px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-badge {
+      background: #d32f2f;
+      color: #fff;
+      font-weight: 900;
+      font-size: 14.5px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid #ffd54f;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffe082;
+    }
+
+    .controls-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 4px 12px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .volume-control label {
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 90px;
+      accent-color: #ffca28;
+      cursor: pointer;
+    }
+
+    #vol-text {
+      font-size: 13.5px;
+      min-width: 36px;
+      text-align: right;
+      color: #ffe082;
+      font-weight: bold;
+    }
+
+    .btn-small {
+      background: #2e7d32;
+      color: #fff;
+      border: 1px solid #81c784;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 14.5px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .btn-small:hover {
+      background: #388e3c;
+    }
+
+    .btn-small:active {
+      transform: scale(0.95);
+    }
+
+    .btn-sprite {
+      background: linear-gradient(180deg, #ff8f00 0%, #ef6c00 100%);
+      border: 1px solid #ffe082;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+
+    .btn-sprite:hover {
+      background: linear-gradient(180deg, #ffa000 0%, #f57c00 100%);
+    }
+
+    .btn-sprite.loaded {
+      background: linear-gradient(180deg, #00897b 0%, #00695c 100%);
+      border-color: #80cbc4;
+    }
+
+    .btn-clear-db {
+      background: rgba(198, 40, 40, 0.85);
+      border: 1px solid #ef9a9a;
+      color: #fff;
+      display: none;
+    }
+
+    .btn-clear-db:hover {
+      background: #c62828;
+    }
+
+    /* 메인 게임 보드 */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 10px 8px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      gap: 4px;
+    }
+
+    /* 플레이어 & AI 영역 공통 (배경·테두리 투명 통일) */
+    .zone-box {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .zone-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 14.5px;
+    }
+
+    .player-title-group {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .score-pill {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 2px 10px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: bold;
+      color: #ffd54f;
+      border: 1px solid rgba(255, 213, 79, 0.45);
+    }
+
+    .yok-badges {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .yok-tag {
+      background: #c62828;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: bold;
+      border: 1px solid #ffcdd2;
+    }
+
+    /* 먹은 패 정리 영역 */
+    .captured-row {
+      display: flex;
+      gap: 6px;
+      min-height: 44px;
+      overflow-x: auto;
+      align-items: center;
+      padding-bottom: 1px;
+    }
+
+    .cap-group {
+      display: flex;
+      align-items: center;
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .cap-label {
+      font-size: 12px;
+      color: #b2dfdb;
+      margin-right: 3px;
+      font-weight: bold;
+    }
+
+    .cap-cards {
+      display: flex;
+      align-items: center;
+    }
+
+    .cap-cards .hwatu-card.mini {
+      margin-left: -12px;
+    }
+
+    .cap-cards .hwatu-card.mini:first-child {
+      margin-left: 0;
+    }
+
+    /* AI 손패 (뒷면) */
+    .ai-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ai-hand {
+      display: flex;
+      justify-content: flex-start;
+      gap: 3px;
+      min-height: 30px;
+    }
+
+    .card-back {
+      width: 20px;
+      height: 30px;
+      background: linear-gradient(135deg, #c62828 0%, #8e0000 100%);
+      border: 1.5px solid #ff8a80;
+      border-radius: 3px;
+      box-shadow: 1px 2px 4px rgba(0,0,0,0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-back::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border: 1px solid rgba(255, 213, 79, 0.35);
+      border-radius: 2px;
+    }
+
+    /* 중앙 바닥 패 & 더미 영역 */
+    .table-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .deck-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 82px;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .deck-stack {
+      width: 72px;
+      height: 111px;
+      background: linear-gradient(135deg, #d32f2f 0%, #7f0000 100%);
+      border: 3px solid #ffe082;
+      border-radius: 8px;
+      box-shadow: 4px 5px 0 #4e0000, 6px 8px 14px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #ffe082;
+      position: relative;
+    }
+
+    .deck-count {
+      font-size: 14.5px;
+      font-weight: bold;
+      color: #e0f2f1;
+      white-space: nowrap;
+    }
+
+    .field-grid {
+      flex: 1;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      justify-items: center;
+      align-items: center;
+      background: transparent;
+      border: none;
+      padding: 8px;
+      overflow-y: auto;
+    }
+
+    .field-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .field-slot .hwatu-card {
+      margin-left: -38px;
+      transition: transform 0.2s;
+    }
+
+    .field-slot .hwatu-card:first-child {
+      margin-left: 0;
+    }
+
+    /* 내 손패 영역 */
+    .player-hand {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 4px 0 2px;
+      min-height: 116px;
+    }
+
+    /* 화투 카드 공통 디자인 (72x111 - 화투 그림 크기 유지) */
+    .hwatu-card {
+      width: 72px;
+      height: 111px;
+      background: #ffffff;
+      border: 3px solid #d91e18;
+      border-radius: 7px;
+      box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s;
+    }
+
+    .hwatu-card.sprite-mode {
+      border: none;
+      border-radius: 4px;
+      background: #e60012;
+    }
+
+    .card-cropped-img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      pointer-events: none;
+    }
+
+    .hwatu-card.mini {
+      width: 28px;
+      height: 43px;
+      border-width: 1.5px;
+      border-radius: 3px;
+      box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .hwatu-card.sprite-mode.mini {
+      border: none;
+      border-radius: 2px;
+    }
+
+    .hwatu-card.playable {
+      cursor: pointer;
+    }
+
+    .hwatu-card.playable:hover {
+      transform: translateY(-10px) scale(1.05);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.75);
+      z-index: 10;
+    }
+
+    .hwatu-card.playable:active {
+      transform: translateY(-3px) scale(0.98);
+    }
+
+    .hwatu-card.match-hint {
+      box-shadow: 0 0 0 3px #ffeb3b, 0 8px 16px rgba(255, 235, 59, 0.7);
+    }
+
+    .card-month-badge {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 3px;
+      line-height: 1.1;
+      z-index: 3;
+    }
+
+    .hwatu-card.mini .card-month-badge {
+      display: none;
+    }
+
+    /* 중앙 상태 메시지 배너 */
+    .status-toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 15, 15, 0.92);
+      color: #ffeb3b;
+      border: 2px solid #ffca28;
+      padding: 11px 24px;
+      border-radius: 28px;
+      font-size: 17px;
+      font-weight: 800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 30;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.75);
+    }
+
+    .status-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -55%);
+    }
+
+    /* 모달 팝업 (선공 정하기 / 2장 중 선택 / 결과창 / 규칙) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #124f31;
+      border: 2px solid #ffca28;
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+    }
+
+    .modal-title {
+      font-size: 21.5px;
+      font-weight: 900;
+      color: #ffe082;
+      margin-bottom: 12px;
+    }
+
+    .modal-desc {
+      font-size: 15.5px;
+      color: #e0f2f1;
+      margin-bottom: 18px;
+      line-height: 1.55;
+    }
+
+    .choice-cards {
+      display: flex;
+      justify-content: center;
+      gap: 22px;
+      margin: 14px 0;
+    }
+
+    .choice-cards .hwatu-card {
+      width: 92px;
+      height: 142px;
+      cursor: pointer;
+    }
+
+    .choice-cards .hwatu-card:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 18px #ffeb3b;
+    }
+
+    /* 선공 정하기 카드 선택 UI */
+    .starter-picks {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px 0 16px;
+      flex-wrap: wrap;
+    }
+
+    .starter-back-card {
+      width: 64px;
+      height: 98px;
+      background: linear-gradient(135deg, #d32f2f 0%, #7f0000 100%);
+      border: 2.5px solid #ffe082;
+      border-radius: 8px;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffe082;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .starter-back-card:hover {
+      transform: translateY(-6px) scale(1.06);
+      box-shadow: 0 8px 18px rgba(255, 235, 59, 0.5);
+    }
+
+    .starter-back-card:active {
+      transform: scale(0.95);
+    }
+
+    .starter-reveal {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      margin: 14px 0;
+    }
+
+    .starter-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 15.5px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .result-table th, .result-table td {
+      padding: 9px 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .result-table th {
+      background: rgba(255, 215, 0, 0.15);
+      color: #ffe082;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ffca28 0%, #ffb300 100%);
+      color: #1b1b1b;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 9px;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #c77800;
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #c77800;
+    }
+
+    /* 타격 이펙트 애니메이션 */
+    @keyframes slamEffect {
+      0% { transform: scale(1.45) rotate(-7deg); opacity: 0.8; }
+      55% { transform: scale(0.92) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .card-slam {
+      animation: slamEffect 0.24s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    #fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+      overflow: hidden;
+    }
+
+    .flying-card {
+      position: fixed;
+      margin: 0 !important;
+      z-index: 85;
+      pointer-events: none;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.85);
+      will-change: transform, opacity;
+    }
+
+    .superman-clash {
+      position: fixed;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      pointer-events: none;
+      z-index: 95;
+      animation: supermanBurst 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes supermanBurst {
+      0% { transform: scale(0.15) rotate(-25deg); opacity: 1; }
+      38% { transform: scale(1.22) rotate(8deg); opacity: 1; }
+      72% { transform: scale(1.04) rotate(-3deg); opacity: 0.95; }
+      100% { transform: scale(1.4) rotate(14deg); opacity: 0; }
+    }
+
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-3px, 2px); }
+      50% { transform: translate(3px, -2px); }
+      75% { transform: translate(-2px, -1px); }
+    }
+
+    .shake-hit {
+      animation: boardShake 0.22s ease-out;
+    }
+
+    /* 반응형 모바일 미세 조정 (화투 그림 크기만 유지) */
+    @media (max-width: 640px) {
+      .hwatu-card {
+        width: 58px;
+        height: 90px;
+        border-width: 2.5px;
+      }
+      .deck-stack {
+        width: 56px;
+        height: 86px;
+        font-size: 13px;
+      }
+      .deck-area {
+        min-width: 68px;
+      }
+      .field-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        padding: 4px;
+      }
+      .field-slot .hwatu-card {
+        margin-left: -30px;
+      }
+      .player-hand {
+        gap: 5px;
+        min-height: 94px;
+      }
+      header { padding: 5px 8px; gap: 6px; }
+      .title-badge { font-size: 13px; padding: 3px 6px; }
+      h1 { font-size: 16px; }
+      .btn-small { font-size: 13.5px; padding: 4px 10px; }
+      .volume-control { padding: 3px 10px; gap: 5px; }
+      .volume-control label { font-size: 15px; }
+      input[type="range"] { width: 68px; }
+      #vol-text { font-size: 12.5px; min-width: 34px; }
+      .zone-header { font-size: 13.5px; }
+      .score-pill { font-size: 13.5px; padding: 2px 8px; }
+      .deck-count { font-size: 13px; }
+      .status-toast { font-size: 15.5px; padding: 9px 18px; }
+    }

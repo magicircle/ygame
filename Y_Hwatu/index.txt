@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>전통 민화투 - AI 대전</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <!-- 상단 타이틀, 원본 이미지(48개 SVG 일괄 또는 1장 이미지) 불러오기, 볼륨 조절 바 -->
+    <header>
+        <div class="title-area">
+            <span class="title-badge">2인 민화투</span>
+            <h1>전통 화투판 (점수 대결)</h1>
+        </div>
+        <div class="controls-area">
+            <input type="file" id="sprite-file-input" accept=".svg,image/*" multiple style="display:none;" />
+            <button class="btn-small btn-sprite" id="btn-load-sprite"
+                title="낱장 .svg 파일 48개를 한꺼번에 선택(Ctrl+A)하거나 전체 화투판 이미지를 선택하여 IndexedDB에 영구 저장합니다">🖼️ 원본 그림 입히기</button>
+            <button class="btn-small btn-clear-db" id="btn-clear-sprite" title="저장된 원본 화투패 이미지를 초기화하고 기본 그림으로 되돌립니다">🗑️
+                초기화</button>
+
+            <div class="volume-control" title="타격음 효과음 볼륨 조절">
+                <label for="volume-slider" id="vol-icon">🔊</label>
+                <input type="range" id="volume-slider" min="0" max="100" value="80" />
+                <span id="vol-text">80%</span>
+            </div>
+            <button class="btn-small" id="btn-rules">규칙</button>
+            <button class="btn-small" id="btn-restart">새 판</button>
+        </div>
+    </header>
+
+    <main id="game-board">
+        <!-- AI 상단 영역 -->
+        <section class="zone-box" id="ai-zone">
+            <div class="zone-header">
+                <div class="player-title-group">
+                    <strong>🤖 컴퓨터 AI</strong>
+                    <span class="score-pill" id="ai-score">0점</span>
+                    <span id="turn-badge-ai" style="display:none; color:#ffeb3b;">● 생각 중...</span>
+                </div>
+                <div class="yok-badges" id="ai-yok"></div>
+            </div>
+            <div class="ai-top-bar">
+                <div class="ai-hand" id="ai-hand"></div>
+                <div class="captured-row" id="ai-captured" style="flex:1; justify-content:flex-end;"></div>
+            </div>
+        </section>
+
+        <!-- 중앙 바닥 및 패 더미 영역 -->
+        <section class="table-area">
+            <div class="deck-area">
+                <div class="deck-stack" id="deck-visual">
+                    <span>화투</span>
+                    <span style="font-size:11px; opacity:0.85;">더미</span>
+                </div>
+                <div class="deck-count" id="deck-count">남은 패: 20장</div>
+            </div>
+
+            <div class="field-grid" id="field-grid"></div>
+        </section>
+
+        <!-- 플레이어 하단 영역 -->
+        <section class="zone-box" id="player-zone">
+            <div class="zone-header">
+                <div class="player-title-group">
+                    <strong>👤 나 (플레이어)</strong>
+                    <span class="score-pill" id="player-score">0점</span>
+                    <span id="turn-badge-player" style="color:#81c784;">● 내 차례 (패를 누르세요)</span>
+                </div>
+                <div class="yok-badges" id="player-yok"></div>
+            </div>
+            <div class="captured-row" id="player-captured"></div>
+            <div class="player-hand" id="player-hand"></div>
+        </section>
+
+        <!-- 중앙 알림 토스트 -->
+        <div class="status-toast" id="status-toast">짝! 1월 송학 획득</div>
+    </main>
+
+    <!-- 카드 비행 및 별 모양 충돌 스파크 애니메이션 오버레이 -->
+    <div id="fx-layer"></div>
+
+    <!-- 첫 판 선공 정하기 모달 -->
+    <div class="modal-backdrop" id="starter-modal">
+        <div class="modal-card">
+            <div class="modal-title">🎴 선공(첫 차례) 정하기</div>
+            <div class="modal-desc" id="starter-desc">화투패 1장을 고르세요. AI보다 높은 월이 나온 쪽이 선공합니다!</div>
+            <div class="starter-picks" id="starter-picks"></div>
+            <div class="starter-reveal" id="starter-reveal" style="display:none;"></div>
+            <button class="btn-primary" id="btn-starter-random">🎲 랜덤으로 정하기</button>
+        </div>
+    </div>
+
+    <!-- 바닥 2장 중 선택 모달 -->
+    <div class="modal-backdrop" id="choice-modal">
+        <div class="modal-card">
+            <div class="modal-title">가져올 패 선택</div>
+            <div class="modal-desc">바닥에 같은 월의 패가 2장 있습니다. 어떤 패를 먹으시겠습니까?</div>
+            <div class="choice-cards" id="choice-container"></div>
+        </div>
+    </div>
+
+    <!-- 게임 종료 정산 모달 -->
+    <div class="modal-backdrop" id="result-modal">
+        <div class="modal-card">
+            <div class="modal-title" id="result-title">게임 종료!</div>
+            <div class="modal-desc" id="result-subtitle">기본 점수 + 단·약 보너스 총점이 더 높은 쪽이 승리합니다.</div>
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>구분</th>
+                        <th>기본 점수</th>
+                        <th>단·약 보너스</th>
+                        <th>최종 점수</th>
+                    </tr>
+                </thead>
+                <tbody id="result-tbody"></tbody>
+            </table>
+            <button class="btn-primary" id="btn-play-again">다시 한 판 치기</button>
+        </div>
+    </div>
+
+    <!-- 민화투 규칙 안내 모달 -->
+    <div class="modal-backdrop" id="rules-modal">
+        <div class="modal-card" style="text-align:left;">
+            <div class="modal-title" style="text-align:center;">📜 2인 민화투 핵심 규칙</div>
+            <div class="modal-desc" style="font-size:15px;">
+                • <strong>진행:</strong> 첫 판은 패 뽑기로 높은 월이 나온 쪽이 선공하며, 다음 판부터는 이전 판 승자가 선공합니다. (비기면 그 판에 선공한 쪽이 계속
+                선공)<br><br>
+                • <strong>특수 상황 (쪽 / 뻑 / 따닥):</strong><br>
+                - <strong>쪽:</strong> 바닥에 없던 패를 냈는데 더미에서 같은 월이 나와 2장 모두 획득<br>
+                - <strong>뻑:</strong> 바닥 1장을 맞췄는데 더미에서도 같은 월이 나와 3장이 바닥에 쌓임 (이후 4장째로 한꺼번에 획득)<br>
+                - <strong>따닥:</strong> 바닥 2장이 깔린 상태에서 손패와 더미 패가 모두 같은 월이 나와 4장 전부 획득<br><br>
+                • <strong>점수 계산 (기본 점수 + 보너스):</strong><br>
+                - <strong>광 (5장):</strong> 장당 20점 &nbsp;|&nbsp; <strong>열끗 (9장):</strong> 장당 10점<br>
+                - <strong>띠 (10장):</strong> 장당 5점 &nbsp;|&nbsp; <strong>피 (24장):</strong> 0점<br><br>
+                • <strong>보너스 족보:</strong><br>
+                - <strong>홍단 / 청단 / 초단:</strong> 각 +30점<br>
+                - <strong>초약(5월 4장) / 풍약(10월 4장) / 비약(12월 4장):</strong> 각 +20점<br>
+                - <strong>똥약(11월 오동 4장):</strong> +40점
+            </div>
+            <div style="text-align:center;">
+                <button class="btn-primary" id="btn-close-rules">확인</button>
+            </div>
+        </div>
+    </div>
+    <script src="sound.js"></script>
+    <script src="data.js"></script>
+    <script src="storage.js"></script>
+    <script src="fx.js"></script>
+    <script src="main.js"></script>
+
+
+</body>
+
+</html>
