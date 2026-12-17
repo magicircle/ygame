@@ -268,10 +268,10 @@
     }
 
     function renderAll() {
-      elDeckCount.textContent = `남은 패: ${state.deck.length}장`;
+      elDeckCount.textContent = `${state.deck.length}장`;
       document.getElementById('deck-visual').style.visibility = state.deck.length > 0 ? 'visible' : 'hidden';
 
-      elFieldGrid.innerHTML = '';
+      elFieldGrid.querySelectorAll('.field-slot').forEach((el) => el.remove());
       const groupedField = new Map();
       state.field.forEach((c) => {
         if (!groupedField.has(c.month)) groupedField.set(c.month, []);
