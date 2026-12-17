@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>비디오 포커 (Jacks or Better)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: radial-gradient(ellipse at center, #146339 0%, #09351d 85%, #041d0f 100%);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    padding: 6px;
+  }
+
+  /* 1. 상단 헤더 (시리즈 통일 스타일) */
+  .top-header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    margin-bottom: 2px;
+    gap: 8px;
+  }
+  .game-title {
+    font-size: clamp(18px, 4.8vw, 24px);
+    font-weight: 900;
+    color: #ffd700;
+    letter-spacing: -0.7px;
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+  }
+  .top-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    flex-shrink: 0;
+    width: 156px;
+  }
+  .top-btn {
+    width: 100%;
+    height: 32px;
+    background: rgba(0, 0, 0, 0.28);
+    color: #f5d76e;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 7px;
+    padding: 0 4px;
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .top-btn.active-hint {
+    background: linear-gradient(180deg, #ffd54f, #ff8f00);
+    color: #111;
+    border-color: #fff;
+    box-shadow: 0 0 10px rgba(255, 213, 79, 0.55);
+  }
+  .top-btn.menu-trigger {
+    background: linear-gradient(180deg, #2b2b2b, #161616);
+    color: #ffd700;
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .top-btn:active { transform: scale(0.95); }
+
+  /* 2. 통합 게임 보드 */
+  .unified-board {
+    width: 100%;
+    max-width: 480px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: transparent;
+    border: none;
+    overflow: hidden;
+  }
+
+  .vp-table {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 465px;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 6px 4px;
+  }
+
+  /* 상단 미니 배당표 보드 (족보 완성 시 해당 줄 하이라이트) */
+  .paytable-box {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1.5px solid rgba(212, 175, 55, 0.55);
+    border-radius: 10px;
+    padding: 6px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 10px;
+    z-index: 2;
+  }
+  .pay-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #e0f2f1;
+    transition: background 0.2s, color 0.2s;
+  }
+  .pay-row span:last-child {
+    color: #ffd700;
+    font-variant-numeric: tabular-nums;
+  }
+  .pay-row.hit-rank {
+    background: linear-gradient(90deg, #ffd54f, #ff8f00);
+    color: #111;
+    box-shadow: 0 0 10px rgba(255, 213, 79, 0.7);
+  }
+  .pay-row.hit-rank span:last-child {
+    color: #111;
+    font-weight: 900;
+  }
+
+  /* 중앙 5장 카드 & HOLD 터치 구역 */
+  .cards-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: auto 0;
+    z-index: 3;
+  }
+  .hand-status-badge {
+    background: rgba(0, 0, 0, 0.85);
+    border: 1.5px solid #d4af37;
+    color: #ffd700;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 3px 14px;
+    border-radius: 14px;
+    margin-bottom: 8px;
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -0.3px;
+  }
+  .hand-status-badge.win {
+    background: #ff8f00;
+    border-color: #fff;
+    color: #111;
+  }
+
+  .five-cards-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    padding: 0 2px;
+  }
+  .card-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .hold-tag {
+    height: 18px;
+    padding: 0 8px;
+    border-radius: 5px;
+    background: #ffd700;
+    color: #111;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity 0.15s, transform 0.15s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.7);
+  }
+  .card-slot.held .hold-tag {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* =========================================================
+     리얼 포커 카드 스타일 (공용 SVG 덱 + 벡터 폴백)
+     ========================================================= */
+  .card {
+    width: 100%;
+    aspect-ratio: 74 / 104;
+    background: linear-gradient(145deg, #ffffff 0%, #fcfbf7 100%);
+    border-radius: 7px;
+    border: 1.5px solid #b5b5b5;
+    box-shadow: -2px 4px 9px rgba(0,0,0,0.78), inset 0 0 0 1px rgba(255,255,255,0.9);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    animation: cardDeal 0.22s ease-out forwards;
+  }
+  .card-slot.held .card {
+    transform: translateY(-6px);
+    border: 2.5px solid #ffd700;
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.75), 0 6px 12px rgba(0,0,0,0.85);
+  }
+  @keyframes cardDeal {
+    0%   { opacity: 0; transform: translateY(-14px) scale(0.92); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .card.red { color: #d61c1c; }
+  .card.black { color: #141414; }
+  .card.svg-loaded {
+    background: #ffffff;
+  }
+  .card-svg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    pointer-events: none;
+  }
+
+  .card-corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 17px;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .card-corner.top-left { top: 3px; left: 2px; }
+  .card-corner.bot-right { bottom: 3px; right: 2px; transform: rotate(180deg); }
+  .card-rank {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 0.88;
+    letter-spacing: -0.5px;
+    text-align: center;
+  }
+  .card-rank.rank-10 {
+    letter-spacing: -2.2px;
+    transform: scaleX(0.8);
+  }
+  .card-suit-sm {
+    width: 10px;
+    height: 10px;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-suit-sm svg { width: 100%; height: 100%; display: block; }
+
+  .card-center-suit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .card-center-suit svg { width: 100%; height: 100%; display: block; }
+
+  .court-badge {
+    position: absolute;
+    inset: 14px 15px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
+    background: linear-gradient(180deg, rgba(244,196,20,0.14), rgba(214,28,28,0.08));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+  .court-letter {
+    font-family: "Georgia", serif;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .court-sub-suit {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+  }
+  .court-sub-suit svg { width: 100%; height: 100%; display: block; }
+
+  /* 카드 뒷면 (초기 대기 상태) */
+  .card.back {
+    background: #9e1b24;
+    border: 1px solid #888;
+    box-shadow: -2px 3px 8px rgba(0,0,0,0.75), inset 0 0 0 3.5px #ffffff;
+  }
+  .card.back::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    border-radius: 3px;
+    background-image:
+      linear-gradient(45deg, rgba(255,255,255,0.16) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(255,255,255,0.16) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.16) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.16) 75%);
+    background-size: 8px 8px;
+    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+  }
+  .card.back * { display: none; }
+
+  /* 하단 AI 전략 힌트 + 베팅 점선 원 구역 */
+  .bottom-bet-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-top: 4px;
+    gap: 5px;
+    z-index: 4;
+  }
+  .strategy-pill {
+    background: rgba(0, 0, 0, 0.9);
+    border: 1px solid #4eff91;
+    color: #4eff91;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 12px;
+    border-radius: 14px;
+    text-align: center;
+    display: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.7);
+  }
+  .strategy-pill.show { display: inline-block; }
+
+  .bet-spots-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    transition: transform 0.25s ease;
+  }
+  .bet-spots-row.compact {
+    transform: scale(0.88);
+  }
+  .bet-spot {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 2.5px dashed #ffd700;
+    background: rgba(0, 0, 0, 0.32);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.2s;
+  }
+  .bet-spot:active { transform: scale(0.94); }
+  .spot-title {
+    font-size: 10px;
+    font-weight: 800;
+    color: #ffd700;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .spot-chip-stack {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffca28 0%, #f57f17 100%);
+    border: 3px dashed #fff;
+    color: #111;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.85);
+    pointer-events: none;
+  }
+
+  /* 결과 알림 배너 */
+  .result-banner {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: rgba(0, 0, 0, 0.94);
+    border: 2px solid #ffd700;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 18.5px;
+    font-weight: 900;
+    color: #fff;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    text-align: center;
+    z-index: 25;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.95);
+    white-space: nowrap;
+  }
+  .result-banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* =========================================================
+     3. 하단 컨트롤 패널 (시리즈 통일 비율 & 투명 배경)
+     ========================================================= */
+  .bottom-controls {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 8px 10px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .bankroll-box {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .bankroll-box:active { transform: scale(0.96); }
+
+  .chip-stack-visual {
+    position: relative;
+    width: 80px;
+    height: 42px;
+    margin-top: -8px;
+  }
+  .mini-stack-chip {
+    position: absolute;
+    top: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2.5px dashed rgba(255, 255, 255, 0.92);
+    box-shadow: -2px 2px 5px rgba(0, 0, 0, 0.85), inset 0 0 4px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .mini-stack-chip.s1 { left: 0px;  background: #ef6c00; }
+  .mini-stack-chip.s2 { left: 9px;  background: #8e24aa; }
+  .mini-stack-chip.s3 { left: 18px; background: #8e24aa; }
+  .mini-stack-chip.s4 { left: 27px; background: #8e24aa; }
+  .mini-stack-chip.s5 { left: 36px; background: #8e24aa; }
+
+  .bankroll-amount {
+    font-size: clamp(32px, 8.8vw, 42px);
+    font-weight: 900;
+    color: #ffd700;
+    letter-spacing: -1px;
+    line-height: 1.02;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.95);
+    white-space: nowrap;
+  }
+
+  .right-bet-group {
+    width: 212px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .chips-row-5 {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+    align-items: center;
+    gap: 4px;
+  }
+  .chip {
+    width: 48px;
+    height: 48px;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #fff;
+    border: 2.5px dashed rgba(255, 255, 255, 0.94);
+    box-shadow: 0 3px 7px rgba(0,0,0,0.88), inset 0 0 4px rgba(0,0,0,0.65);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  }
+  .chip.selected {
+    transform: scale(1.07);
+    box-shadow: 0 0 14px #ffd700, 0 0 5px #ffd700;
+    border-color: #ffd700;
+  }
+  .chip[data-val="10"]   { background: #1e88e5; }
+  .chip[data-val="50"]   { background: #43a047; }
+  .chip[data-val="100"]  { background: #212121; }
+  .chip[data-val="500"]  { background: #e53935; }
+  .chip[data-val="1000"] { background: #8e24aa; }
+
+  .bet-buttons-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .action-buttons-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 6px;
+  }
+  .act-btn {
+    height: 40px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    border: 1.5px solid rgba(255,255,255,0.28);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.75);
+    transition: transform 0.12s;
+    white-space: nowrap;
+    padding: 0 4px;
+  }
+  .act-btn:active:not(:disabled) { transform: scale(0.95); }
+  .act-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-newgame { background: linear-gradient(180deg, #546e7a, #37474f); color: #fff; }
+  .btn-rebet   { background: linear-gradient(180deg, #8d5524, #5d3410); color: #ffd599; border-color: rgba(255, 193, 7, 0.35); }
+  .btn-deal    { background: linear-gradient(180deg, #ffd54f, #ff8f00); color: #111; border-color: #fff3cd; }
+  .btn-clear-hold { background: linear-gradient(180deg, #546e7a, #37474f); color: #fff; }
+  .btn-draw    { background: linear-gradient(180deg, #43a047, #1b5e20); color: #fff; border-color: #a5d6a7; }
+
+  /* 통합 메뉴 모달 & 서브 모달 스타일 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.84);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: #102519;
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 370px;
+    padding: 16px;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #ffd700;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 19px;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .modal-body { font-size: 12.5px; line-height: 1.6; }
+
+  .menu-section {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .menu-section-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f5d76e;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .volume-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .volume-row input[type="range"] {
+    flex: 1;
+    accent-color: #ffd700;
+    height: 6px;
+    cursor: pointer;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .menu-action-btn {
+    background: linear-gradient(180deg, #243b2e, #16261d);
+    color: #fff;
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    border-radius: 8px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.12s;
+  }
+  .menu-action-btn:active { transform: scale(0.96); }
+  .menu-action-btn.refill-btn {
+    background: linear-gradient(180deg, #2e7d32, #1b5e20);
+    border-color: #4eff91;
+    color: #b9f6ca;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  th, td {
+    border: 1px solid #2e4d3c;
+    padding: 4px 6px;
+    text-align: center;
+  }
+  th {
+    background: #1d3528;
+    color: #ffd700;
+  }
+
+  .toast-msg {
+    position: fixed;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 15, 15, 0.95);
+    border: 1.5px solid #ffd700;
+    color: #ffd700;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.85);
+  }
+  .toast-msg.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+  <!-- 1. 상단 헤더 -->
+  <div class="top-header">
+    <div class="game-title">🃏 비디오 포커 21</div>
+    <div class="top-btns">
+      <button class="top-btn" id="hintToggleBtn" onclick="toggleHint()">💡 전략힌트</button>
+      <button class="top-btn menu-trigger" onclick="openModal('menuModal')">⚙️ 메뉴</button>
+    </div>
+  </div>
+
+  <!-- 2. 통합 게임 보드 -->
+  <div class="unified-board">
+    <div class="vp-table">
+      <!-- 상단 실시간 족보 배당표 (9/6 Full-Pay Jacks or Better) -->
+      <div class="paytable-box" id="paytableBox">
+        <div class="pay-row" data-rank="9"><span>로열 플러시</span><span>250배</span></div>
+        <div class="pay-row" data-rank="4"><span>스트레이트</span><span>4배</span></div>
+        <div class="pay-row" data-rank="8"><span>스트레이트 플러시</span><span>50배</span></div>
+        <div class="pay-row" data-rank="3"><span>트리플</span><span>3배</span></div>
+        <div class="pay-row" data-rank="7"><span>포카드</span><span>25배</span></div>
+        <div class="pay-row" data-rank="2"><span>투페어</span><span>2배</span></div>
+        <div class="pay-row" data-rank="6"><span>풀하우스</span><span>9배</span></div>
+        <div class="pay-row" data-rank="1"><span>원페어 (J 이상)</span><span>1배</span></div>
+        <div class="pay-row" data-rank="5"><span>플러시</span><span>6배</span></div>
+        <div class="pay-row" data-rank="0"><span>10 이하 / 하이카드</span><span>-</span></div>
+      </div>
+
+      <!-- 중앙 5장 카드 & HOLD 선택 스테이지 -->
+      <div class="cards-stage">
+        <div class="hand-status-badge" id="handStatusBadge">베팅 후 카드분배를 눌러주세요</div>
+        <div class="five-cards-grid" id="fiveCardsGrid"></div>
+      </div>
+
+      <!-- 하단 AI 전략 힌트 + 베팅 스팟 -->
+      <div class="bottom-bet-area">
+        <div class="strategy-pill" id="strategyHintBanner">💡 AI 추천: 페어 카드 2장 HOLD</div>
+        <div class="bet-spots-row" id="betSpotsRow">
+          <div class="bet-spot" onclick="placeTableBet()" title="원하는 칩을 선택한 뒤 터치해 베팅하세요">
+            <div class="spot-title">MAIN<br>BET</div>
+            <div class="spot-chip-stack" id="mainChipStack" style="display:none;">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 중앙 결과 알림 배너 -->
+      <div class="result-banner" id="resultBanner"></div>
+    </div>
+
+    <!-- 3. 하단 컨트롤 패널 -->
+    <div class="bottom-controls">
+      <div class="bankroll-box" onclick="addCoins1000()" title="터치 시 보유 코인 +1,000 충전">
+        <div class="chip-stack-visual">
+          <div class="mini-stack-chip s1">500</div>
+          <div class="mini-stack-chip s2">1K</div>
+          <div class="mini-stack-chip s3">1K</div>
+          <div class="mini-stack-chip s4">1K</div>
+          <div class="mini-stack-chip s5">1K</div>
+        </div>
+        <div class="bankroll-amount" id="balanceVal">5,000</div>
+      </div>
+
+      <div class="right-bet-group">
+        <div class="chips-row-5">
+          <div class="chip selected" data-val="10">10</div>
+          <div class="chip" data-val="100">100</div>
+          <div class="chip" data-val="500">500</div>
+          <div class="chip" data-val="1000">1K</div>
+        </div>
+
+        <div class="bet-buttons-row" id="betActionRow">
+          <button class="act-btn btn-newgame" id="newGameBtn" onclick="startNewGame()">새게임</button>
+          <button class="act-btn btn-rebet" id="rebetBtn" onclick="rebetLast()" disabled>재베팅</button>
+          <button class="act-btn btn-deal" id="dealBtn" onclick="startDeal()">카드분배</button>
+        </div>
+
+        <div class="action-buttons-row" id="playActionRow" style="display:none;">
+          <button class="act-btn btn-clear-hold" id="clearHoldBtn" onclick="clearAllHolds()">선택해제</button>
+          <button class="act-btn btn-draw" id="drawBtn" onclick="drawCards()">교체 (DRAW)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <!-- 통합 설정 및 정보 메뉴 모달 -->
+  <div class="modal-overlay" id="menuModal" onclick="closeModal(event, 'menuModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span>⚙️ 게임 메뉴 & 설정</span>
+        <button class="modal-close" onclick="closeModal(null, 'menuModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="menu-section">
+          <div class="menu-section-title">
+            <span>🔊 효과음 음량</span>
+            <span id="volumeText" style="color:#4eff91;">50%</span>
+          </div>
+          <div class="volume-row">
+            <span style="font-size:15px;">🔈</span>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.5">
+            <span style="font-size:15px;">🔊</span>
+          </div>
+        </div>
+
+        <div class="menu-grid">
+          <button class="menu-action-btn" onclick="switchModal('menuModal', 'payoutModal')">📜 규칙 & 배당표</button>
+          <button class="menu-action-btn" onclick="switchModal('menuModal', 'statsModal')">📊 플레이 통계</button>
+          <button class="menu-action-btn refill-btn" onclick="closeModal(null, 'menuModal'); addCoins1000();">💰 +1,000 충전</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 규칙 & 배당표 모달 -->
+  <div class="modal-overlay" id="payoutModal" onclick="closeModal(event, 'payoutModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span>📜 비디오 포커 (Jacks or Better) 안내</span>
+        <button class="modal-close" onclick="closeModal(null, 'payoutModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>• <strong>게임 방법:</strong> 베팅 후 5장을 받아 <strong>남길 카드만 터치(HOLD)</strong>하고, <strong>교체(DRAW)</strong> 단추를 누르면 선택하지 않은 카드들이 새 카드로 교체되어 즉시 당첨을 판정합니다.</p>
+        <p>• <strong>당첨 기준:</strong> <strong>J, Q, K, A 원페어 이상</strong>이면 베팅금의 1배(원금)부터 최고 250배까지 즉시 지급됩니다.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>포커 족보</th>
+              <th>배당률</th>
+              <th>설명</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>로열 플러시</td><td>250배</td><td>같은 무늬 10-J-Q-K-A</td></tr>
+            <tr><td>스트레이트 플러시</td><td>50배</td><td>같은 무늬 연속 숫자 5장</td></tr>
+            <tr><td>포카드</td><td>25배</td><td>같은 숫자 4장</td></tr>
+            <tr><td>풀하우스</td><td>9배</td><td>트리플(3장) + 원페어(2장)</td></tr>
+            <tr><td>플러시</td><td>6배</td><td>같은 무늬 5장</td></tr>
+            <tr><td>스트레이트</td><td>4배</td><td>연속 숫자 5장</td></tr>
+            <tr><td>트리플</td><td>3배</td><td>같은 숫자 3장</td></tr>
+            <tr><td>투페어</td><td>2배</td><td>같은 숫자 2장 쌍이 2개</td></tr>
+            <tr><td>원페어 (J 이상)</td><td>1배</td><td>J, Q, K, A 중 같은 숫자 2장</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 통계 모달 -->
+  <div class="modal-overlay" id="statsModal" onclick="closeModal(event, 'statsModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span>📊 플레이 전적 통계</span>
+        <button class="modal-close" onclick="closeModal(null, 'statsModal')">✕</button>
+      </div>
+      <div class="modal-body" id="statsBody">
+        아직 플레이 기록이 없습니다.
+      </div>
+    </div>
+  </div>
+
+<script>
+
+  const SYMBOL_TO_SHORT_CODE = { '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C' }; // 👈 추가
+
+  function getSharedSvgUrlForCard(card) { // 👈 추가
+    const shortSuit = SYMBOL_TO_SHORT_CODE[card.suit]; // 👈 추가
+    return `cards-svg/${card.rank}${shortSuit}.svg`; // 👈 추가
+  } // 👈 추가
+
+
+  // =========================================================
+  // 1. 카드 그래픽, 덱 & Jacks or Better 족보 판정 엔진
+  // =========================================================
+  const SUIT_SVG = {
+    "♠": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,5 C32,24 8,44 8,63 C8,76 19,83 31,83 C39,83 45,79 48,74 C47,84 41,92 30,95 L70,95 C59,92 53,84 52,74 C55,79 61,83 69,83 C81,83 92,76 92,63 C92,44 68,24 50,5 Z"/></svg>`,
+    "♥": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,93 C50,93 8,65 8,36 C8,19 21,9 35,9 C43,9 48,14 50,21 C52,14 57,9 65,9 C79,9 92,19 92,36 C92,65 50,93 50,93 Z"/></svg>`,
+    "♦": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,4 C63,25 76,38 94,50 C76,62 63,75 50,96 C37,75 24,62 6,50 C24,38 37,25 50,4 Z"/></svg>`,
+    "♣": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,8 C37,8 28,17 28,29 C28,35 31,40 35,44 C32,42 28,41 24,41 C13,41 5,50 5,61 C5,72 13,81 24,81 C34,81 42,75 46,67 C45,79 40,89 30,94 L70,94 C60,89 55,79 54,67 C58,75 66,81 76,81 C87,81 95,72 95,61 C95,50 87,41 76,41 C72,41 68,42 65,44 C69,40 72,35 72,29 C72,17 63,8 50,8 Z"/></svg>`
+  };
+
+  const SUITS = [
+    { symbol: "♠", color: "black" },
+    { symbol: "♥", color: "red" },
+    { symbol: "♦", color: "red" },
+    { symbol: "♣", color: "black" }
+  ];
+  const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  const RANK_VALUES = {
+    "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8,
+    "9": 9, "10": 10, "J": 11, "Q": 12, "K": 13, "A": 14
+  };
+
+  let deck = [];
+  function buildDeck() {
+    deck = [];
+    for (const s of SUITS) {
+      for (const r of RANKS) {
+        deck.push({ rank: r, suit: s.symbol, color: s.color, val: RANK_VALUES[r] });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
+  function drawOne() {
+    if (deck.length === 0) buildDeck();
+    return deck.pop();
+  }
+
+  function rankNumToName(v) {
+    if (v === 14) return "A";
+    if (v === 13) return "K";
+    if (v === 12) return "Q";
+    if (v === 11) return "J";
+    return String(v);
+  }
+
+  // 5장 족보 및 Jacks or Better 배당 판별
+  function evaluateJacksOrBetter(cards) {
+    const sorted = [...cards].sort((a, b) => b.val - a.val);
+    const vals = sorted.map(c => c.val);
+    const suits = sorted.map(c => c.suit);
+
+    const isFlush = suits.every(s => s === suits[0]);
+
+    let isStraight = false;
+    let straightHigh = vals[0];
+    const uniqueVals = [...new Set(vals)];
+    if (uniqueVals.length === 5) {
+      if (vals[0] - vals[4] === 4) {
+        isStraight = true;
+        straightHigh = vals[0];
+      } else if (vals[0] === 14 && vals[1] === 5 && vals[2] === 4 && vals[3] === 3 && vals[4] === 2) {
+        isStraight = true;
+        straightHigh = 5;
+      }
+    }
+
+    const counts = {};
+    for (const v of vals) counts[v] = (counts[v] || 0) + 1;
+    const groups = Object.entries(counts)
+      .map(([v, cnt]) => ({ val: parseInt(v, 10), cnt }))
+      .sort((a, b) => b.cnt - a.cnt || b.val - a.val);
+
+    if (isFlush && isStraight) {
+      if (straightHigh === 14) return { rankId: 9, name: "로열 플러시!", mult: 250 };
+      return { rankId: 8, name: "스트레이트 플러시!", mult: 50 };
+    }
+    if (groups[0].cnt === 4) {
+      return { rankId: 7, name: `포카드 (${rankNumToName(groups[0].val)})`, mult: 25 };
+    }
+    if (groups[0].cnt === 3 && groups[1].cnt === 2) {
+      return { rankId: 6, name: "풀하우스", mult: 9 };
+    }
+    if (isFlush) {
+      return { rankId: 5, name: "플러시", mult: 6 };
+    }
+    if (isStraight) {
+      return { rankId: 4, name: "스트레이트", mult: 4 };
+    }
+    if (groups[0].cnt === 3) {
+      return { rankId: 3, name: `트리플 (${rankNumToName(groups[0].val)})`, mult: 3 };
+    }
+    if (groups[0].cnt === 2 && groups[1].cnt === 2) {
+      return { rankId: 2, name: "투페어", mult: 2 };
+    }
+    if (groups[0].cnt === 2) {
+      const pairVal = groups[0].val;
+      if (pairVal >= 11) {
+        return { rankId: 1, name: `원페어 (${rankNumToName(pairVal)})`, mult: 1 };
+      }
+      return { rankId: 0, name: `낮은 원페어 (${rankNumToName(pairVal)})`, mult: 0 };
+    }
+    return { rankId: 0, name: "노 페어 (하이카드)", mult: 0 };
+  }
+
+  // =========================================================
+  // 2. 게임 상태 및 Web Audio 사운드
+  // =========================================================
+  let balance = 5000;
+  let selectedChip = 10;
+  let mainBet = 0;
+  let lastMainBet = 0;
+
+  let hand = []; // 5장 카드
+  let held = [false, false, false, false, false];
+  let gamePhase = "BETTING"; // BETTING, HOLD_SELECT
+  let showStrategyHint = false;
+  let resultHideTimer = null;
+
+  let stats = { total: 0, wins: 0, losses: 0, bigWins: 0 };
+
+  let audioCtx = null;
+  let masterVolume = 0.5;
+  const volumeSlider = document.getElementById("volumeSlider");
+  const volumeText = document.getElementById("volumeText");
+
+  volumeSlider.addEventListener("input", (e) => {
+    masterVolume = parseFloat(e.target.value);
+    volumeText.textContent = Math.round(masterVolume * 100) + "%";
+  });
+
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function playChipSound() {
+    if (masterVolume <= 0) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1040, now);
+    osc.frequency.exponentialRampToValueAtTime(750, now + 0.05);
+    gain.gain.setValueAtTime(masterVolume * 0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  function playHoldSound(isOn) {
+    if (masterVolume <= 0) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(isOn ? 880 : 520, now);
+    gain.gain.setValueAtTime(masterVolume * 0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  function playCardSound() {
+    if (masterVolume <= 0) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.06);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400, now);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(masterVolume * 0.45, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
+  }
+
+  function playWinSound() {
+    if (masterVolume <= 0) return;
+    initAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      setTimeout(() => {
+        if (masterVolume <= 0) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(masterVolume * 0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }, idx * 85);
+    });
+  }
+
+  function playLoseSound() {
+    if (masterVolume <= 0) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(85, now + 0.25);
+    gain.gain.setValueAtTime(masterVolume * 0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.29);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toastMsg");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function addCoins1000() {
+    balance += 1000;
+    playWinSound();
+    updateStatusUI();
+    showToast("💰 보유 코인 +1,000 충전 완료!");
+  }
+
+  function startNewGame() {
+    if (gamePhase !== "BETTING") {
+      showToast("카드 교체 단계에서는 새게임을 시작할 수 없습니다.");
+      return;
+    }
+    clearTimeout(resultHideTimer);
+    document.getElementById("resultBanner").classList.remove("show");
+    balance = 5000;
+    mainBet = 0;
+    lastMainBet = 0;
+    hand = [];
+    held = [false, false, false, false, false];
+    stats = { total: 0, wins: 0, losses: 0, bigWins: 0 };
+    highlightPaytable(-1);
+    updateBadge("베팅 후 카드분배를 눌러주세요", false);
+    buildDeck();
+    playWinSound();
+    renderCards();
+    updateStatusUI();
+    showToast("🆕 새 게임이 시작되었습니다! (보유코인 5,000)");
+  }
+
+  document.querySelectorAll(".chip").forEach(chipEl => {
+    chipEl.addEventListener("click", () => {
+      if (gamePhase !== "BETTING") return;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+      chipEl.classList.add("selected");
+      selectedChip = parseInt(chipEl.dataset.val, 10);
+      playChipSound();
+    });
+  });
+
+  function placeTableBet() {
+    if (gamePhase !== "BETTING") return;
+    if (balance < selectedChip) {
+      showToast("보유 코인이 부족합니다!");
+      return;
+    }
+    balance -= selectedChip;
+    mainBet += selectedChip;
+    playChipSound();
+    updateStatusUI();
+  }
+
+  function rebetLast() {
+    if (gamePhase !== "BETTING" || lastMainBet === 0) return;
+    const available = balance + mainBet;
+    if (available < lastMainBet) {
+      showToast("재베팅할 보유 코인이 부족합니다!");
+      return;
+    }
+    balance = available - lastMainBet;
+    mainBet = lastMainBet;
+    playChipSound();
+    updateStatusUI();
+  }
+
+  function updateStatusUI() {
+    document.getElementById("balanceVal").textContent = balance.toLocaleString();
+
+    const mainStack = document.getElementById("mainChipStack");
+    if (mainBet > 0) {
+      mainStack.style.display = "flex";
+      mainStack.textContent = mainBet >= 1000 ? (mainBet / 1000).toFixed(1).replace(/\.0$/, "") + "k" : mainBet;
+    } else {
+      mainStack.style.display = "none";
+    }
+
+    const spotsRow = document.getElementById("betSpotsRow");
+    if (gamePhase === "BETTING") spotsRow.classList.remove("compact");
+    else spotsRow.classList.add("compact");
+
+    document.getElementById("rebetBtn").disabled = (lastMainBet === 0);
+    updateActionButtons();
+  }
+
+  function updateActionButtons() {
+    const betRow = document.getElementById("betActionRow");
+    const playRow = document.getElementById("playActionRow");
+
+    if (gamePhase === "BETTING") {
+      betRow.style.display = "grid";
+      playRow.style.display = "none";
+      document.getElementById("dealBtn").disabled = (mainBet === 0);
+    } else {
+      betRow.style.display = "none";
+      playRow.style.display = "grid";
+      const heldCount = held.filter(Boolean).length;
+      const replaceCount = 5 - heldCount;
+      document.getElementById("drawBtn").textContent =
+        replaceCount === 0 ? "교체 없음 (승부)" : `교체 (${replaceCount}장)`;
+    }
+  }
+
+  function highlightPaytable(rankId) {
+    document.querySelectorAll(".pay-row").forEach(row => {
+      row.classList.toggle("hit-rank", parseInt(row.dataset.rank, 10) === rankId && rankId > 0);
+    });
+  }
+
+  function updateBadge(text, isWin) {
+    const badge = document.getElementById("handStatusBadge");
+    badge.textContent = text;
+    badge.classList.toggle("win", !!isWin);
+  }
+
+  // =========================================================
+  // 3. 카드 렌더링 & HOLD 토글
+  // =========================================================
+
+    function createFallbackCardInnerHTML(card) { // 👈 수정
+    const suitSvgMarkup = SUIT_SVG[card.suit] || card.suit;
+    const rankClass = card.rank === "10" ? "card-rank rank-10" : "card-rank";
+    const isCourt = ["K", "Q", "J"].includes(card.rank);
+    const centerHTML = isCourt
+      ? `<div class="court-badge"><div class="court-letter">${card.rank}</div><div class="court-sub-suit">${suitSvgMarkup}</div></div>`
+      : `<div class="card-center-suit">${suitSvgMarkup}</div>`;
+
+    return `
+      <div class="card-corner top-left">
+        <span class="${rankClass}">${card.rank}</span>
+        <span class="card-suit-sm">${suitSvgMarkup}</span>
+      </div>
+      ${centerHTML}
+      <div class="card-corner bot-right">
+        <span class="${rankClass}">${card.rank}</span>
+        <span class="card-suit-sm">${suitSvgMarkup}</span>
+      </div>
+    `;
+  }
+
+  function renderCards() {
+    const grid = document.getElementById("fiveCardsGrid");
+    grid.innerHTML = "";
+
+    for (let i = 0; i < 5; i++) {
+      const slot = document.createElement("div");
+      slot.className = "card-slot" + (held[i] ? " held" : "");
+      slot.onclick = () => toggleHold(i);
+
+      const holdTag = document.createElement("div");
+      holdTag.className = "hold-tag";
+      holdTag.textContent = "HOLD";
+
+      const cardDiv = document.createElement("div");
+      if (hand[i]) {
+        const customSvgUrl = getSharedSvgUrlForCard(hand[i]); // 👈 수정
+        cardDiv.className = `card ${hand[i].color}` + (customSvgUrl ? " svg-loaded" : ""); // 👈 수정
+        if (customSvgUrl) { // 👈 추가
+          cardDiv.innerHTML = `<img class="card-svg-img" src="${customSvgUrl}" alt="${hand[i].suit}${hand[i].rank}">`; // 👈 추가
+          const imgEl = cardDiv.querySelector("img"); // 👈 추가
+          imgEl.onerror = () => { // 👈 추가
+            cardDiv.classList.remove("svg-loaded"); // 👈 추가
+            cardDiv.innerHTML = createFallbackCardInnerHTML(hand[i]); // 👈 추가
+          }; // 👈 추가
+        } else { // 👈 추가
+          cardDiv.innerHTML = createFallbackCardInnerHTML(hand[i]); // 👈 추가
+        } // 👈 추가
+      } else {
+        cardDiv.className = "card back";
+      }
+
+      slot.appendChild(holdTag);
+      slot.appendChild(cardDiv);
+      grid.appendChild(slot);
+    }
+  }
+
+
+  function toggleHold(idx) {
+    if (gamePhase !== "HOLD_SELECT" || !hand[idx]) return;
+    held[idx] = !held[idx];
+    playHoldSound(held[idx]);
+    renderCards();
+    updateActionButtons();
+  }
+
+  function clearAllHolds() {
+    if (gamePhase !== "HOLD_SELECT") return;
+    held = [false, false, false, false, false];
+    playHoldSound(false);
+    renderCards();
+    updateActionButtons();
+  }
+
+  // =========================================================
+  // 4. 기본 전략 AI 힌트 (Jacks or Better 최적 홀드 가이드)
+  // =========================================================
+  function toggleHint() {
+    showStrategyHint = !showStrategyHint;
+    document.getElementById("hintToggleBtn").classList.toggle("active-hint", showStrategyHint);
+    updateStrategyHint();
+  }
+
+  function updateStrategyHint() {
+    const banner = document.getElementById("strategyHintBanner");
+    if (!showStrategyHint || gamePhase !== "HOLD_SELECT" || hand.length !== 5) {
+      banner.classList.remove("show");
+      return;
+    }
+
+    const evalRes = evaluateJacksOrBetter(hand);
+    const counts = {};
+    hand.forEach(c => counts[c.val] = (counts[c.val] || 0) + 1);
+    const suitCounts = {};
+    hand.forEach(c => suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1);
+
+    let advice = "";
+    if (evalRes.rankId >= 4) {
+      advice = `${evalRes.name} 완성! 5장 모두 HOLD 추천`;
+    } else if (evalRes.rankId === 3) {
+      advice = `${evalRes.name} 3장만 HOLD (포카드·풀하우스 노림)`;
+    } else if (evalRes.rankId === 2) {
+      advice = "투페어 4장 HOLD (풀하우스 노림)";
+    } else if (Object.values(suitCounts).includes(4)) {
+      advice = "플러시 드로우! 같은 무늬 4장 HOLD";
+    } else if (Object.values(counts).includes(2)) {
+      const pairVal = parseInt(Object.keys(counts).find(v => counts[v] === 2), 10);
+      advice = `원페어 (${rankNumToName(pairVal)}) 2장만 HOLD 추천`;
+    } else {
+      const highCards = hand.filter(c => c.val >= 11).map(c => c.rank);
+      if (highCards.length > 0) {
+        advice = `J 이상 하이카드 [${highCards.join(", ")}] HOLD 추천`;
+      } else {
+        advice = "남길 패 없음 — 5장 전부 교체(DRAW) 추천";
+      }
+    }
+
+    banner.textContent = "💡 AI 전략 추천: " + advice;
+    banner.classList.add("show");
+  }
+
+  // =========================================================
+  // 5. 카드 분배 (DEAL) & 교체 승부 (DRAW) 진행
+  // =========================================================
+  function startDeal() {
+    if (gamePhase !== "BETTING" || mainBet === 0) return;
+
+    initAudio();
+    clearTimeout(resultHideTimer);
+    document.getElementById("resultBanner").classList.remove("show");
+
+    lastMainBet = mainBet;
+    held = [false, false, false, false, false];
+    buildDeck();
+    hand = [drawOne(), drawOne(), drawOne(), drawOne(), drawOne()];
+
+    gamePhase = "HOLD_SELECT";
+    playCardSound();
+    renderCards();
+    updateStatusUI();
+
+    const initialEval = evaluateJacksOrBetter(hand);
+    highlightPaytable(initialEval.rankId);
+    updateBadge(
+      initialEval.mult > 0
+        ? `현재: ${initialEval.name} — 남길 카드 터치 후 교체`
+        : "남길 카드를 터치(HOLD)한 뒤 교체를 누르세요",
+      initialEval.mult > 0
+    );
+    updateStrategyHint();
+  }
+
+  function drawCards() {
+    if (gamePhase !== "HOLD_SELECT") return;
+
+    let replacedAny = false;
+    for (let i = 0; i < 5; i++) {
+      if (!held[i]) {
+        hand[i] = drawOne();
+        replacedAny = true;
+      }
+    }
+
+    if (replacedAny) playCardSound();
+
+    const finalEval = evaluateJacksOrBetter(hand);
+    highlightPaytable(finalEval.rankId);
+    renderCards();
+
+    stats.total++;
+    const payout = mainBet * finalEval.mult;
+
+    if (payout > 0) {
+      balance += payout;
+      stats.wins++;
+      if (finalEval.mult >= 4) stats.bigWins++;
+      playWinSound();
+      updateBadge(`🎉 ${finalEval.name} (+${payout.toLocaleString()})`, true);
+      showResultBanner(
+        `${finalEval.name} (${finalEval.mult}배 당첨!)`,
+        `+${payout.toLocaleString()} 코인 획득!`,
+        true
+      );
+    } else {
+      stats.losses++;
+      playLoseSound();
+      updateBadge(`아쉽습니다! (${finalEval.name})`, false);
+      showResultBanner(
+        finalEval.name,
+        "J 원페어 이상부터 당첨됩니다 — 다시 도전하세요!",
+        false
+      );
+    }
+
+    mainBet = 0;
+    held = [false, false, false, false, false];
+    gamePhase = "BETTING";
+    updateStatusUI();
+    updateStrategyHint();
+  }
+
+  function showResultBanner(title, sub, isPositive) {
+    const banner = document.getElementById("resultBanner");
+    banner.innerHTML = `
+      <div style="color:${isPositive ? '#ffd700' : '#ff8a80'}">${title}</div>
+      <div style="font-size:13px; color:#4eff91; margin-top:4px;">${sub}</div>
+    `;
+    banner.classList.add("show");
+    clearTimeout(resultHideTimer);
+    resultHideTimer = setTimeout(() => banner.classList.remove("show"), 2600);
+  }
+
+  function openModal(id) {
+    if (id === "statsModal") {
+      const winRate = stats.total > 0 ? ((stats.wins / stats.total) * 100).toFixed(1) : "0.0";
+      document.getElementById("statsBody").innerHTML = `
+        <p>• 총 플레이 수: <strong>${stats.total}회</strong></p>
+        <p>• 당첨 (J 원페어 이상): <strong style="color:#4eff91">${stats.wins}회</strong> (고배당 ${stats.bigWins}회)</p>
+        <p>• 미당첨: <strong style="color:#ff8a80">${stats.losses}회</strong></p>
+        <p>• 당첨률: <strong style="color:#ffd700">${winRate}%</strong></p>
+      `;
+    }
+    document.getElementById(id).classList.add("active");
+  }
+
+  function closeModal(e, id) {
+    if (!e || e.target.id === id) {
+      document.getElementById(id).classList.remove("active");
+    }
+  }
+
+  function switchModal(fromId, toId) {
+    closeModal(null, fromId);
+    openModal(toId);
+  }
+
+  buildDeck();
+  renderCards();
+  updateStatusUI();
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Y-Card 게임 런처 - 나만의 미니 오락실</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: 'Malgun Gothic', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+    }
+    .header-wrap {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 1.8rem;
+      margin: 0;
+      color: #38bdf8;
+    }
+    .back-btn {
+      padding: 8px 14px;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      color: #f8fafc;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: bold;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .back-btn:hover {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .back-btn:active {
+      transform: scale(0.98);
+    }
+    .subtitle {
+      width: 100%;
+      max-width: 760px;
+      color: #94a3b8;
+      margin: 0 0 20px 0;
+      font-size: 0.95rem;
+    }
+    .game-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 760px;
+    }
+    .game-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 15px 18px;
+      text-decoration: none;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .game-card:hover {
+      border-color: #38bdf8;
+    }
+    .game-card:active {
+      transform: scale(0.98);
+      border-color: #38bdf8;
+    }
+    .icon {
+      font-size: 2.2rem;
+      width: 40px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .red { color: #f87171; }
+    .white { color: #f8fafc; }
+    .info h2 {
+      margin: 0 0 4px 0;
+      font-size: 1.2rem;
+    }
+    .info span {
+      font-size: 0.88rem;
+      color: #94a3b8;
+    }
+    @media (max-width: 480px) {
+      .header-wrap {
+        flex-direction: row;
+        align-items: center;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      .game-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header-wrap">
+    <h1>🃏 Y-Card 컬렉션</h1>
+    <a class="back-btn" href="../index.html">← 메인으로</a>
+  </div>
+  <p class="subtitle">플레이할 카드 게임을 선택하세요</p>
+
+  <div class="game-list">
+    <a class="game-card" href="./3 바카라 v2.html">
+      <div class="icon red">♦</div>
+      <div class="info">
+        <h2>바카라 (Baccarat)</h2>
+        <span>플레이어 · 뱅커 · 9에 가까운 쪽 예측</span>
+      </div>
+    </a>
+
+    <a class="game-card" href="./3 블랙잭 21 v2.html">
+      <div class="icon white">♠</div>
+      <div class="info">
+        <h2>블랙잭 21 (Blackjack)</h2>
+        <span>딜러 대결 · 카드 합 21 승부</span>
+      </div>
+    </a>
+
+    <a class="game-card" href="./3 클론다이크 솔리테어 v2.html">
+      <div class="icon red">♥</div>
+      <div class="info">
+        <h2>클론다이크 솔리테어</h2>
+        <span>1인 카드 퍼즐 · 무늬와 숫자 정렬</span>
+      </div>
+    </a>
+
+    <a class="game-card" href="./3 포커 Jacks or Better v2.html">
+      <div class="icon white">♣</div>
+      <div class="info">
+        <h2>포커 Jacks or Better</h2>
+        <span>비디오 포커 · J 원페어 이상 족보</span>
+      </div>
+    </a>
+
+    <a class="game-card" href="./3 프리셀 FreeCell v2.html">
+      <div class="icon red">♦</div>
+      <div class="info">
+        <h2>프리셀 (FreeCell)</h2>
+        <span>전략 카드 퍼즐 · 4개의 빈 칸 활용</span>
+      </div>
+    </a>
+
+    <a class="game-card" href="./3 홀덤 포커 v2.html">
+      <div class="icon white">♠</div>
+      <div class="info">
+        <h2>홀덤 포커 (Texas Hold'em)</h2>
+        <span>텍사스 홀덤 · 커뮤니티 카드 족보 대결</span>
+      </div>
+    </a>
+  </div>
+</body>
+</html>

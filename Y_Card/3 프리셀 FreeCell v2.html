@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>라스베가스 프리셀 (3단계 난이도)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: radial-gradient(ellipse at center, #146339 0%, #09351d 85%, #041d0f 100%);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  body.pseudo-max {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 50;
+  }
+
+  /* 1. 상단 헤더 (PC·모바일 반응형 확장) */
+  .top-header {
+    width: 100%;
+    max-width: min(860px, 96vw);
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 3px;
+    background: transparent;
+    border: none;
+    gap: 6px;
+  }
+  .title-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .game-title {
+    font-size: clamp(16px, 4.4vw, 23px);
+    font-weight: 900;
+    color: #ffd700;
+    letter-spacing: -0.7px;
+    line-height: 1.05;
+    white-space: nowrap;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+  }
+  .diff-badge {
+    font-size: clamp(11.5px, 2.5vw, 13px);
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 215, 0, 0.55);
+    color: #4eff91;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .diff-badge.normal { color: #ffd54f; }
+  .diff-badge.hard   { color: #ff8a80; }
+
+  .top-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    flex-shrink: 0;
+    width: clamp(186px, 32vw, 240px);
+  }
+  .top-btn {
+    width: 100%;
+    height: clamp(30px, 4.2vh, 34px);
+    background: rgba(0, 0, 0, 0.28);
+    color: #f5d76e;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 7px;
+    padding: 0 4px;
+    font-size: clamp(12px, 2.2vw, 13.5px);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .top-btn.max-active {
+    background: linear-gradient(180deg, #00897b, #004d40);
+    color: #b9f6ca;
+    border-color: #4eff91;
+  }
+  .top-btn.menu-trigger {
+    background: linear-gradient(180deg, #2b2b2b, #161616);
+    color: #ffd700;
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .top-btn:active { transform: scale(0.95); }
+
+  /* 2. 메인 프리셀 테이블 영역 (PC 화면에서는 높이에 맞춰 가로 폭도 비례 확장) */
+  .freecell-board {
+    width: 100%;
+    max-width: min(860px, 96vw);
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 2px 0;
+    position: relative;
+  }
+
+  /* 상단 8열 그리드: 왼쪽 4칸(프리셀 임시보관) + 오른쪽 4칸(완성 파운데이션 ♠♥♦♣) */
+  .top-cells-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: clamp(3px, 0.9vw, 10px);
+    flex-shrink: 0;
+    margin-bottom: clamp(6px, 1.2vh, 12px);
+  }
+  .cell-slot {
+    width: 100%;
+    aspect-ratio: 70 / 98;
+    border-radius: clamp(5.5px, 0.8vw, 8px);
+    border: 1.5px dashed rgba(255, 215, 0, 0.36);
+    background: rgba(0, 0, 0, 0.22);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.14s, box-shadow 0.14s, background 0.14s;
+  }
+  .cell-slot.free-cell {
+    border-color: rgba(129, 212, 250, 0.42);
+    background: rgba(13, 71, 161, 0.16);
+  }
+  .cell-slot.found-cell {
+    border-color: rgba(255, 215, 0, 0.48);
+    background: rgba(0, 0, 0, 0.26);
+  }
+  .cell-placeholder {
+    font-size: clamp(12px, 1.8vw, 16px);
+    color: rgba(255, 255, 255, 0.24);
+    font-weight: 900;
+    pointer-events: none;
+  }
+  .found-cell .cell-placeholder {
+    font-size: clamp(16px, 2.6vw, 24px);
+  }
+
+  /* 하단 8열 작업줄 (Tableau 8열) */
+  .tableau-row {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: clamp(3px, 0.9vw, 10px);
+    align-items: stretch;
+  }
+  .tableau-col {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: clamp(5.5px, 0.8vw, 8px);
+    border: 1px dashed rgba(255, 255, 255, 0.13);
+    background: rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: border-color 0.14s, box-shadow 0.14s, background 0.14s;
+  }
+
+  /* =========================================================
+     PC · 스마트폰 자동 비례 포커 카드 & 애니메이션 스타일
+     ========================================================= */
+  .card {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 70 / 98;
+    background: linear-gradient(145deg, #ffffff 0%, #fcfbf7 100%);
+    border-radius: clamp(5px, 0.8vw, 8px);
+    border: 1px solid #9e9e9e;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.68), inset 0 0 0 1px rgba(255,255,255,0.9);
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: box-shadow 0.14s, border-color 0.14s, opacity 0.12s;
+  }
+  .card:active {
+    cursor: grabbing;
+  }
+  .top-cells-row .card {
+    top: 0;
+  }
+  .card.red { color: #d61c1c; }
+  .card.black { color: #141414; }
+  .card.svg-loaded {
+    background: #ffffff;
+  }
+  .card-svg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* 초기 분배 카드 펼침 애니메이션 */
+  .card.deal-in {
+    animation: cardDealIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @keyframes cardDealIn {
+    0%   { opacity: 0; transform: translateY(-18px) scale(0.92); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* 드래그 중인 원본 카드 흐리게 처리 */
+  .card.dragging-source {
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
+  /* 카드 비행 & 드래그 레이어 */
+  .anim-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 95;
+    overflow: hidden;
+  }
+  .flying-card {
+    position: fixed;
+    margin: 0 !important;
+    pointer-events: none;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.88), 0 0 0 1.5px rgba(255, 215, 0, 0.55);
+    will-change: transform;
+  }
+  .drag-ghost-card {
+    position: fixed;
+    margin: 0 !important;
+    pointer-events: none;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.92), 0 0 10px rgba(255, 215, 0, 0.75);
+    border: 1.5px solid #ffd700;
+    will-change: transform;
+  }
+
+  /* 스마트폰과 PC 모두에서 숫자와 무늬가 큼직하게 보이도록 유동 스케일 적용 */
+  .card-top-bar {
+    position: absolute;
+    top: clamp(2px, 0.45vw, 5px);
+    left: clamp(2.5px, 0.55vw, 6px);
+    right: clamp(2.5px, 0.55vw, 6px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .card-rank-txt {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: clamp(11px, 2.3vw, 20px);
+    font-weight: 900;
+    letter-spacing: -0.8px;
+  }
+  .card-suit-mini {
+    width: clamp(9px, 1.9vw, 17px);
+    height: clamp(9px, 1.9vw, 17px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-suit-mini svg { width: 100%; height: 100%; display: block; }
+
+  .card-center-suit {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 52%;
+    height: 52%;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  .card-center-suit svg { width: 100%; height: 100%; display: block; }
+
+  /* 선택된 카드 & 힌트 & 드롭 대상 하이라이트 */
+  .card.selected {
+    border: 2px solid #ffd700;
+    box-shadow: 0 0 12px #ffd700, 0 0 4px #ffd700;
+    transform: translateY(-4px);
+    z-index: 60 !important;
+  }
+  .card.hint-glow, .cell-slot.hint-glow, .tableau-col.hint-glow,
+  .cell-slot.drop-target-hover, .tableau-col.drop-target-hover {
+    border: 2px solid #4eff91 !important;
+    box-shadow: 0 0 14px #4eff91, inset 0 0 10px rgba(78, 255, 145, 0.48) !important;
+    background: rgba(78, 255, 145, 0.14) !important;
+  }
+
+  /* 3. 하단 현황 & 컨트롤 바 (PC에서도 테이블 폭과 자연스럽게 정렬) */
+  .bottom-controls {
+    width: 100%;
+    max-width: min(860px, 96vw);
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    padding: 4px 2px 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 10;
+  }
+  .stats-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+    font-size: clamp(12.5px, 2vw, 14.5px);
+    font-weight: 800;
+    color: #e0f2f1;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+  }
+  .stats-strip strong {
+    color: #ffd700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .action-bar-4 {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(5px, 1vw, 10px);
+  }
+  .act-btn {
+    height: clamp(38px, 4.8vh, 44px);
+    border-radius: 8px;
+    font-size: clamp(13px, 2.2vw, 15px);
+    font-weight: 900;
+    cursor: pointer;
+    border: 1.5px solid rgba(255,255,255,0.28);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.75);
+    transition: transform 0.12s;
+    white-space: nowrap;
+    padding: 0 6px;
+  }
+  .act-btn:active:not(:disabled) { transform: scale(0.95); }
+  .act-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-new  { background: linear-gradient(180deg, #546e7a, #37474f); color: #fff; }
+  .btn-undo { background: linear-gradient(180deg, #8d5524, #5d3410); color: #ffd599; border-color: rgba(255, 193, 7, 0.35); }
+  .btn-auto { background: linear-gradient(180deg, #00897b, #004d40); color: #b9f6ca; border-color: #4eff91; }
+  .btn-deal { background: linear-gradient(180deg, #ffd54f, #ff8f00); color: #111; border-color: #fff3cd; }
+
+  /* 승리 축하 오버레이 */
+  .win-banner {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: rgba(0, 0, 0, 0.94);
+    border: 2px solid #ffd700;
+    border-radius: 14px;
+    padding: 18px 24px;
+    text-align: center;
+    z-index: 80;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.95);
+    display: none;
+    width: 86%;
+    max-width: 360px;
+  }
+  .win-banner.show {
+    display: block;
+    animation: popIn 0.3s ease-out forwards;
+  }
+  @keyframes popIn {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  /* 통합 메뉴 모달 & 서브 모달 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.84);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: #102519;
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 390px;
+    padding: 16px;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #ffd700;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 19px;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .modal-body { font-size: 12.5px; line-height: 1.6; }
+
+  .menu-section {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .menu-section-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f5d76e;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .diff-toggle-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .diff-opt-btn {
+    padding: 8px 4px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: #1b2e23;
+    color: #ccc;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+  .diff-opt-btn.active {
+    background: linear-gradient(180deg, #ffd54f, #ff8f00);
+    color: #111;
+    border-color: #fff;
+  }
+
+  .volume-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .volume-row input[type="range"] {
+    flex: 1;
+    accent-color: #ffd700;
+    height: 6px;
+    cursor: pointer;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .menu-action-btn {
+    background: linear-gradient(180deg, #243b2e, #16261d);
+    color: #fff;
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    border-radius: 8px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.12s;
+  }
+  .menu-action-btn:active { transform: scale(0.96); }
+
+  .toast-msg {
+    position: fixed;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 15, 15, 0.95);
+    border: 1.5px solid #ffd700;
+    color: #ffd700;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.85);
+  }
+  .toast-msg.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+  <!-- 카드 이동 비행 & 드래그 고스트 전용 레이어 -->
+  <div class="anim-layer" id="animLayer"></div>
+
+  <!-- 1. 상단 헤더 -->
+  <div class="top-header" id="topHeader">
+    <div class="title-group">
+      <div class="game-title">🃏 프리셀</div>
+      <span class="diff-badge" id="diffBadge" title="터치하여 난이도 변경">쉬움</span>
+    </div>
+    <div class="top-btns">
+      <button class="top-btn" id="hintBtn">💡 힌트</button>
+      <button class="top-btn" id="maxScreenBtn" title="전체화면(최대화) 전환">⛶ 최대화</button>
+      <button class="top-btn menu-trigger" id="menuBtn">⚙️ 메뉴</button>
+    </div>
+  </div>
+
+  <!-- 2. 프리셀 메인 테이블 -->
+  <div class="freecell-board" id="freecellBoard">
+    <!-- 상단 8칸: 왼쪽 4칸 프리셀(0~3) + 오른쪽 4칸 완성 파운데이션(0~3) -->
+    <div class="top-cells-row">
+      <div class="cell-slot free-cell" id="free0" title="임시 보관 칸 1"><span class="cell-placeholder">FREE</span></div>
+      <div class="cell-slot free-cell" id="free1" title="임시 보관 칸 2"><span class="cell-placeholder">FREE</span></div>
+      <div class="cell-slot free-cell" id="free2" title="임시 보관 칸 3"><span class="cell-placeholder">FREE</span></div>
+      <div class="cell-slot free-cell" id="free3" title="임시 보관 칸 4"><span class="cell-placeholder">FREE</span></div>
+      <div class="cell-slot found-cell" id="found0"><span class="cell-placeholder">♠</span></div>
+      <div class="cell-slot found-cell" id="found1"><span class="cell-placeholder">♥</span></div>
+      <div class="cell-slot found-cell" id="found2"><span class="cell-placeholder">♦</span></div>
+      <div class="cell-slot found-cell" id="found3"><span class="cell-placeholder">♣</span></div>
+    </div>
+
+    <!-- 하단 8열 작업줄 (Tableau 8열) -->
+    <div class="tableau-row" id="tableauRow">
+      <div class="tableau-col" id="tab0"></div>
+      <div class="tableau-col" id="tab1"></div>
+      <div class="tableau-col" id="tab2"></div>
+      <div class="tableau-col" id="tab3"></div>
+      <div class="tableau-col" id="tab4"></div>
+      <div class="tableau-col" id="tab5"></div>
+      <div class="tableau-col" id="tab6"></div>
+      <div class="tableau-col" id="tab7"></div>
+    </div>
+
+    <!-- 클리어 축하 배너 -->
+    <div class="win-banner" id="winBanner">
+      <div style="font-size:21px; font-weight:900; color:#ffd700; margin-bottom:6px;">🎉 프리셀 완벽 클리어!</div>
+      <div id="winSummaryText" style="font-size:13.5px; color:#4eff91; margin-bottom:12px;">이동 0회 · 시간 00:00</div>
+      <button class="act-btn btn-deal" id="winRestartBtn" style="width:100%; height:38px;">다음 새 게임 시작</button>
+    </div>
+  </div>
+
+  <!-- 3. 하단 현황 & 컨트롤 바 -->
+  <div class="bottom-controls" id="bottomControls">
+    <div class="stats-strip">
+      <span>이동가능 <strong id="superMoveVal">5</strong>장</span>
+      <span>이동 <strong id="movesVal">0</strong>회</span>
+      <span>시간 <strong id="timeVal">00:00</strong></span>
+    </div>
+    <div class="action-bar-4">
+      <button class="act-btn btn-new" id="newDealBtn">새게임</button>
+      <button class="act-btn btn-undo" id="undoBtn" disabled>되돌리기</button>
+      <button class="act-btn btn-auto" id="autoBtn" disabled>자동완성</button>
+      <button class="act-btn btn-deal" id="diffOpenBtn">난이도</button>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <!-- 통합 설정 및 난이도 메뉴 모달 -->
+  <div class="modal-overlay" id="menuModal">
+    <div class="modal-box" id="menuModalBox">
+      <div class="modal-header">
+        <span>⚙️ 프리셀 메뉴 & 난이도</span>
+        <button class="modal-close" id="closeMenuBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 3단계 난이도 선택 -->
+        <div class="menu-section">
+          <div class="menu-section-title">
+            <span>🎯 100% 풀림 보장 난이도 선택</span>
+            <span style="color:#4eff91; font-size:11px;">AI 솔버 검증</span>
+          </div>
+          <div class="diff-toggle-group">
+            <button class="diff-opt-btn active" id="diffBtnEasy">쉬움</button>
+            <button class="diff-opt-btn" id="diffBtnNormal">보통</button>
+            <button class="diff-opt-btn" id="diffBtnHard">어려움</button>
+          </div>
+          <p id="diffDescText" style="font-size:11px; color:#b0bec5; margin-top:6px;">
+            • <strong>쉬움:</strong> A·2·3 등 낮은 숫자가 아래쪽(꺼내기 쉬운 위치)에 배치되어 술술 풀립니다.
+          </p>
+        </div>
+
+        <!-- 효과음 음량 조절 -->
+        <div class="menu-section">
+          <div class="menu-section-title">
+            <span>🔊 효과음 음량</span>
+            <span id="volumeText" style="color:#4eff91;">50%</span>
+          </div>
+          <div class="volume-row">
+            <span style="font-size:15px;">🔈</span>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.5">
+            <span style="font-size:15px;">🔊</span>
+          </div>
+        </div>
+
+        <!-- 정보 & 공용 카드 SVG 버튼 -->
+        <div class="menu-grid">
+          <button class="menu-action-btn" id="openRulesBtn">📜 게임 방법</button>
+          <button class="menu-action-btn" id="openStatsBtn">📊 클리어 기록</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 게임 방법 모달 -->
+  <div class="modal-overlay" id="rulesModal">
+    <div class="modal-box" id="rulesModalBox">
+      <div class="modal-header">
+        <span>📜 정통 프리셀(FreeCell) 규칙</span>
+        <button class="modal-close" id="closeRulesBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>• <strong>게임 목표:</strong> 52장 전부가 처음부터 앞면으로 공개됩니다. 8줄의 카드를 정리해 오른쪽 위 4칸(♠ ♥ ♦ ♣)에 <strong>A → 2 → ... → K</strong> 순서로 모두 쌓으면 클리어!</p>
+        <p>• <strong>프리셀 4칸 (왼쪽 위 FREE):</strong> 아무 카드나 최대 4장까지 임시로 빼놓을 수 있는 쉼터입니다.</p>
+        <p>• <strong>연속 묶음 이동 (슈퍼무브):</strong> 교차 색상(빨강↔검정)으로 1씩 작아지게 이어진 카드 묶음은 <strong>비어 있는 프리셀 수와 빈 줄 수에 비례해 한꺼번에 이동</strong>할 수 있습니다.</p>
+        <p>• <strong>간편 조작:</strong> 드래그 앤 드롭 또는 카드 한 번 터치로 최적의 자리로 자동 비행 이동합니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 통계 모달 -->
+  <div class="modal-overlay" id="statsModal">
+    <div class="modal-box" id="statsModalBox">
+      <div class="modal-header">
+        <span>📊 난이도별 클리어 기록</span>
+        <button class="modal-close" id="closeStatsBtn">✕</button>
+      </div>
+      <div class="modal-body" id="statsBody"></div>
+    </div>
+  </div>
+
+<script>
+  // =========================================================
+  // 0. 전역 안전 모달 제어 함수 & PC·스마트폰 뷰포트 맞춤 레이아웃
+  // =========================================================
+  var clearStats = { easy: 0, normal: 0, hard: 0 };
+
+  function syncViewportLayout() {
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    // PC(가로가 세로보다 넓은 화면)에서는 세로 높이에 맞춰 게임판 최대 가로 폭을 비례 산출해
+    // 카드가 큼직하게 보이고 하단 여백이 생기지 않도록 최적 비율 유지
+    let optimalMaxW = 860;
+    if (vw > 520) {
+      optimalMaxW = Math.min(860, Math.max(480, Math.round(vh * 0.92)));
+    } else {
+      optimalMaxW = 480;
+    }
+
+    const targets = ["topHeader", "freecellBoard", "bottomControls"];
+    targets.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.maxWidth = `min(${optimalMaxW}px, 97vw)`;
+    });
+  }
+
+  function openModal(id) {
+    if (id === "statsModal") {
+      var statsEl = document.getElementById("statsBody");
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <p>• <strong>쉬움:</strong> <strong style="color:#4eff91">${clearStats.easy}회</strong> 클리어</p>
+          <p>• <strong>보통:</strong> <strong style="color:#ffd54f">${clearStats.normal}회</strong> 클리어</p>
+          <p>• <strong>어려움:</strong> <strong style="color:#ff8a80">${clearStats.hard}회</strong> 클리어</p>
+        `;
+      }
+    }
+    var target = document.getElementById(id);
+    if (target) target.classList.add("active");
+  }
+
+  function closeModal(e, id) {
+    if (!e || e.target.id === id) {
+      var target = document.getElementById(id);
+      if (target) target.classList.remove("active");
+    }
+  }
+
+  function switchModal(fromId, toId) {
+    closeModal(null, fromId);
+    openModal(toId);
+  }
+
+  window.openModal = openModal;
+  window.closeModal = closeModal;
+  window.switchModal = switchModal;
+
+  const SYMBOL_TO_SHORT_CODE = { '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C' }; // 👈 추가
+
+  function getSharedSvgUrlForCard(card) { // 👈 추가
+    const shortSuit = SYMBOL_TO_SHORT_CODE[card.suit]; // 👈 추가
+    return `cards-svg/${card.rank}${shortSuit}.svg`; // 👈 추가
+  } // 👈 추가
+
+  // =========================================================
+  // 2. 스마트폰 · PC 전체화면(최대화) 토글 기능
+  // =========================================================
+  function applyMaxButtonState(active) {
+    const btn = document.getElementById("maxScreenBtn");
+    if (!btn) return;
+    document.body.classList.toggle("pseudo-max", active);
+    btn.textContent = active ? "🗗 축소" : "⛶ 최대화";
+    btn.classList.toggle("max-active", active);
+    syncViewportLayout();
+    setTimeout(renderBoard, 100);
+  }
+
+  function toggleMaximizeScreen() {
+    const docEl = document.documentElement;
+    const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const isPseudoFs = document.body.classList.contains("pseudo-max");
+
+    if (!isNativeFs && !isPseudoFs) {
+      try {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+        if (req) {
+          const res = req.call(docEl);
+          if (res && typeof res.then === "function") {
+            res.then(() => applyMaxButtonState(true)).catch(() => {
+              applyMaxButtonState(true);
+              window.scrollTo(0, 1);
+            });
+          } else {
+            applyMaxButtonState(true);
+          }
+        } else {
+          applyMaxButtonState(true);
+          window.scrollTo(0, 1);
+        }
+      } catch (e) {
+        applyMaxButtonState(true);
+        window.scrollTo(0, 1);
+      }
+    } else {
+      try {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+        if (isNativeFs && exit) {
+          const res = exit.call(document);
+          if (res && typeof res.then === "function") {
+            res.then(() => applyMaxButtonState(false)).catch(() => applyMaxButtonState(false));
+          } else {
+            applyMaxButtonState(false);
+          }
+        } else {
+          applyMaxButtonState(false);
+        }
+      } catch (e) {
+        applyMaxButtonState(false);
+      }
+    }
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    applyMaxButtonState(!!document.fullscreenElement);
+  });
+
+  // =========================================================
+  // 3. 카드 데이터 & 3단계 난이도(쉬움·보통·어려움) AI 솔버 검증 생성기
+  // =========================================================
+  const SUIT_SVG = {
+    "♠": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,5 C32,24 8,44 8,63 C8,76 19,83 31,83 C39,83 45,79 48,74 C47,84 41,92 30,95 L70,95 C59,92 53,84 52,74 C55,79 61,83 69,83 C81,83 92,76 92,63 C92,44 68,24 50,5 Z"/></svg>`,
+    "♥": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,93 C50,93 8,65 8,36 C8,19 21,9 35,9 C43,9 48,14 50,21 C52,14 57,9 65,9 C79,9 92,19 92,36 C92,65 50,93 50,93 Z"/></svg>`,
+    "♦": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,4 C63,25 76,38 94,50 C76,62 63,75 50,96 C37,75 24,62 6,50 C24,38 37,25 50,4 Z"/></svg>`,
+    "♣": `<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50,8 C37,8 28,17 28,29 C28,35 31,40 35,44 C32,42 28,41 24,41 C13,41 5,50 5,61 C5,72 13,81 24,81 C34,81 42,75 46,67 C45,79 40,89 30,94 L70,94 C60,89 55,79 54,67 C58,75 66,81 76,81 C87,81 95,72 95,61 C95,50 87,41 76,41 C72,41 68,42 65,44 C69,40 72,35 72,29 C72,17 63,8 50,8 Z"/></svg>`
+  };
+
+  const SUIT_LIST = [
+    { symbol: "♠", color: "black", idx: 0 },
+    { symbol: "♥", color: "red",   idx: 1 },
+    { symbol: "♦", color: "red",   idx: 2 },
+    { symbol: "♣", color: "black", idx: 3 }
+  ];
+  const RANK_LABELS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+
+  function createFullDeck() {
+    const d = [];
+    for (const s of SUIT_LIST) {
+      for (let v = 1; v <= 13; v++) {
+        d.push({
+          suit: s.symbol,
+          suitIdx: s.idx,
+          color: s.color,
+          val: v,
+          rank: RANK_LABELS[v]
+        });
+      }
+    }
+    return d;
+  }
+
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function generateFreeCellDeal(diff) {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const deck = shuffleArray(createFullDeck());
+
+      if (diff === "easy") {
+        deck.sort((a, b) => (b.val + (Math.random() - 0.5) * 4.5) - (a.val + (Math.random() - 0.5) * 4.5));
+      } else if (diff === "hard") {
+        deck.sort((a, b) => (a.val + (Math.random() - 0.5) * 3.8) - (b.val + (Math.random() - 0.5) * 3.8));
+      }
+
+      const simTab = [[], [], [], [], [], [], [], []];
+      for (let i = 0; i < 52; i++) {
+        simTab[i % 8].push({ ...deck[i] });
+      }
+
+      const solveSteps = solveFreeCellFast(simTab);
+      if (solveSteps > 0) {
+        if (diff === "easy" && solveSteps <= 88) return simTab;
+        if (diff === "normal" && solveSteps >= 68 && solveSteps <= 125) return simTab;
+        if (diff === "hard" && solveSteps >= 85) return simTab;
+        if (attempt > 95) return simTab;
+      }
+    }
+
+    const fallbackTab = [[], [], [], [], [], [], [], []];
+    const ordered = createFullDeck().sort((a, b) => b.val - a.val);
+    for (let i = 0; i < 52; i++) {
+      fallbackTab[i % 8].push(ordered[i]);
+    }
+    return fallbackTab;
+  }
+
+  function solveFreeCellFast(initTab) {
+    const tab = initTab.map(col => col.map(c => ({ ...c })));
+    const free = [null, null, null, null];
+    const found = [0, 0, 0, 0];
+
+    let steps = 0;
+    const maxSteps = 260;
+
+    while (steps < maxSteps) {
+      if (found[0] + found[1] + found[2] + found[3] === 52) return steps;
+      let progressed = false;
+
+      for (let f = 0; f < 4; f++) {
+        const c = free[f];
+        if (c && c.val === found[c.suitIdx] + 1) {
+          found[c.suitIdx]++;
+          free[f] = null;
+          steps++;
+          progressed = true;
+          break;
+        }
+      }
+      if (progressed) continue;
+
+      for (let col = 0; col < 8; col++) {
+        if (tab[col].length === 0) continue;
+        const top = tab[col][tab[col].length - 1];
+        if (top.val === found[top.suitIdx] + 1) {
+          found[top.suitIdx]++;
+          tab[col].pop();
+          steps++;
+          progressed = true;
+          break;
+        }
+      }
+      if (progressed) continue;
+
+      for (let f = 0; f < 4; f++) {
+        const c = free[f];
+        if (!c) continue;
+        for (let col = 0; col < 8; col++) {
+          if (tab[col].length > 0) {
+            const tTop = tab[col][tab[col].length - 1];
+            if (tTop.color !== c.color && tTop.val === c.val + 1) {
+              tab[col].push(c);
+              free[f] = null;
+              steps++;
+              progressed = true;
+              break;
+            }
+          }
+        }
+        if (progressed) break;
+      }
+      if (progressed) continue;
+
+      const emptyFreeCount = free.filter(x => x === null).length;
+      const emptyColCount = tab.filter(col => col.length === 0).length;
+      const maxMoveCap = (emptyFreeCount + 1) * Math.pow(2, emptyColCount);
+
+      for (let src = 0; src < 8; src++) {
+        const colCards = tab[src];
+        if (colCards.length === 0) continue;
+
+        let seqStart = colCards.length - 1;
+        while (seqStart > 0) {
+          const prev = colCards[seqStart - 1];
+          const curr = colCards[seqStart];
+          if (prev.color !== curr.color && prev.val === curr.val + 1) seqStart--;
+          else break;
+        }
+
+        const seqLen = colCards.length - seqStart;
+        if (seqLen > maxMoveCap) continue;
+        const lead = colCards[seqStart];
+
+        for (let dst = 0; dst < 8; dst++) {
+          if (src === dst) continue;
+          if (tab[dst].length > 0) {
+            const dstTop = tab[dst][tab[dst].length - 1];
+            if (dstTop.color !== lead.color && dstTop.val === lead.val + 1) {
+              const moving = tab[src].splice(seqStart);
+              tab[dst].push(...moving);
+              steps++;
+              progressed = true;
+              break;
+            }
+          } else if (seqStart > 0 && seqLen <= (emptyFreeCount + 1) * Math.pow(2, Math.max(0, emptyColCount - 1))) {
+            const moving = tab[src].splice(seqStart);
+            tab[dst].push(...moving);
+            steps++;
+            progressed = true;
+            break;
+          }
+        }
+        if (progressed) break;
+      }
+      if (progressed) continue;
+
+      const freeSlotIdx = free.findIndex(x => x === null);
+      if (freeSlotIdx !== -1) {
+        let bestCol = -1;
+        let bestScore = -999;
+        for (let col = 0; col < 8; col++) {
+          if (tab[col].length === 0) continue;
+          const top = tab[col][tab[col].length - 1];
+          let sc = 10 - top.val;
+          if (tab[col].length >= 2) {
+            const beneath = tab[col][tab[col].length - 2];
+            if (beneath.val === found[beneath.suitIdx] + 1) sc += 25;
+          }
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestCol = col;
+          }
+        }
+        if (bestCol !== -1) {
+          free[freeSlotIdx] = tab[bestCol].pop();
+          steps++;
+          progressed = true;
+        }
+      }
+
+      if (!progressed) return -1;
+    }
+    return -1;
+  }
+
+  // =========================================================
+  // 4. 프리셀 핵심 규칙: 연속 묶음 판별 & 슈퍼무브 최대 이동 장수 계산
+  // =========================================================
+  function isValidDescendingSeq(colCards, startIdx) {
+    for (let i = startIdx; i < colCards.length - 1; i++) {
+      const a = colCards[i];
+      const b = colCards[i + 1];
+      if (a.color === b.color || a.val !== b.val + 1) return false;
+    }
+    return true;
+  }
+
+  function getMaxSuperMoveCount(targetIsEmptyCol = false) {
+    const emptyFree = freeCells.filter(c => c === null).length;
+    let emptyCols = tableau.filter(col => col.length === 0).length;
+    if (targetIsEmptyCol && emptyCols > 0) emptyCols--;
+    return (emptyFree + 1) * Math.pow(2, emptyCols);
+  }
+
+  function canMoveToFoundation(card, fIdx) {
+    if (card.suitIdx !== fIdx) return false;
+    const pile = foundations[fIdx];
+    if (pile.length === 0) return card.val === 1;
+    return card.val === pile[pile.length - 1].val + 1;
+  }
+
+  function canMoveToTableau(leadCard, count, targetColIdx) {
+    const col = tableau[targetColIdx];
+    const isTargetEmpty = (col.length === 0);
+    if (count > getMaxSuperMoveCount(isTargetEmpty)) return false;
+    if (isTargetEmpty) return true;
+    const top = col[col.length - 1];
+    return top.color !== leadCard.color && top.val === leadCard.val + 1;
+  }
+
+  // =========================================================
+  // 5. 선명한 카드 비행 애니메이션 엔진
+  // =========================================================
+  function animateCardsFlight(flightSpecs, onDone) {
+    if (!flightSpecs || flightSpecs.length === 0) {
+      if (onDone) onDone();
+      return;
+    }
+
+    const animLayer = document.getElementById("animLayer");
+    const validSpecs = [];
+
+    for (const spec of flightSpecs) {
+      if (!spec.fromRect || !spec.toRect || spec.fromRect.width <= 0) continue;
+      const flyEl = createCardDOM(spec.card, false, false, false);
+      flyEl.classList.add("flying-card");
+      flyEl.style.left = `${spec.fromRect.left}px`;
+      flyEl.style.top = `${spec.fromRect.top}px`;
+      flyEl.style.width = `${spec.fromRect.width}px`;
+      flyEl.style.height = `${spec.fromRect.height}px`;
+      flyEl.style.zIndex = String(100 + validSpecs.length);
+      flyEl.style.transform = "translate3d(0, 0, 0) scale(1.03)";
+      animLayer.appendChild(flyEl);
+
+      validSpecs.push({ el: flyEl, spec });
+    }
+
+    if (validSpecs.length === 0) {
+      if (onDone) onDone();
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      void animLayer.offsetWidth;
+      requestAnimationFrame(() => {
+        validSpecs.forEach(({ el, spec }, idx) => {
+          const dx = spec.toRect.left - spec.fromRect.left;
+          const dy = spec.toRect.top - spec.fromRect.top;
+          const duration = spec.duration || 260;
+          const delay = idx * 28;
+
+          el.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.88, 0.3, 1) ${delay}ms`;
+          el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1)`;
+        });
+
+        const maxTotalTime = (flightSpecs[0].duration || 260) + validSpecs.length * 28 + 25;
+        setTimeout(() => {
+          validSpecs.forEach(({ el }) => el.remove());
+          if (onDone) onDone();
+        }, maxTotalTime);
+      });
+    });
+  }
+
+  function getSlotBoundingRect(zone, col, idx) {
+    if (zone === "free") {
+      return document.getElementById(`free${col}`).getBoundingClientRect();
+    }
+    if (zone === "found") {
+      return document.getElementById(`found${col}`).getBoundingClientRect();
+    }
+    if (zone === "tab") {
+      const colEl = document.getElementById(`tab${col}`);
+      const cardEls = colEl.querySelectorAll(".card");
+      if (cardEls[idx]) return cardEls[idx].getBoundingClientRect();
+      return colEl.getBoundingClientRect();
+    }
+    return null;
+  }
+
+  function hideCardTemporarily(zone, col, idx, count = 1) {
+    if (zone === "free") {
+      const fCard = document.querySelector(`#free${col} .card`);
+      if (fCard) fCard.style.visibility = "hidden";
+    } else if (zone === "found") {
+      const pCard = document.querySelector(`#found${col} .card`);
+      if (pCard) pCard.style.visibility = "hidden";
+    } else if (zone === "tab") {
+      const cardEls = document.getElementById(`tab${col}`).querySelectorAll(".card");
+      for (let i = 0; i < count; i++) {
+        if (cardEls[idx + i]) cardEls[idx + i].style.visibility = "hidden";
+      }
+    }
+  }
+
+  // =========================================================
+  // 6. 게임 상태, 사운드, 타이머, 실행 취소(Undo)
+  // =========================================================
+  let difficulty = 'easy';
+  let freeCells = [null, null, null, null];
+  let foundations = [[], [], [], []];
+  let tableau = [[], [], [], [], [], [], [], []];
+
+  let selected = null;
+  let hintTarget = null;
+  let undoStack = [];
+  let currentCardStep = 22;
+
+  let moves = 0;
+  let elapsedSeconds = 0;
+  let timerInterval = null;
+  let gameCleared = false;
+  let isAnimating = false;
+  let animateNextDeal = false;
+
+  let audioCtx = null;
+  let masterVolume = 0.5;
+
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function playCardSound() {
+    if (masterVolume <= 0) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.055);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1450, now);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(masterVolume * 0.42, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
+  }
+
+  function playWinSound() {
+    if (masterVolume <= 0) return;
+    initAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      setTimeout(() => {
+        if (masterVolume <= 0) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(masterVolume * 0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }, idx * 80);
+    });
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toastMsg");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    elapsedSeconds = 0;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      if (!gameCleared) {
+        elapsedSeconds++;
+        updateTimerDisplay();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+    const s = String(elapsedSeconds % 60).padStart(2, "0");
+    const el = document.getElementById("timeVal");
+    if (el) el.textContent = `${m}:${s}`;
+  }
+
+  function saveUndoState() {
+    undoStack.push({
+      freeCells: freeCells.map(c => c ? { ...c } : null),
+      foundations: foundations.map(f => f.map(c => ({ ...c }))),
+      tableau: tableau.map(col => col.map(c => ({ ...c }))),
+      moves
+    });
+    if (undoStack.length > 80) undoStack.shift();
+  }
+
+  function undoMove() {
+    if (undoStack.length === 0 || gameCleared || isAnimating) return;
+    const prev = undoStack.pop();
+    freeCells = prev.freeCells;
+    foundations = prev.foundations;
+    tableau = prev.tableau;
+    moves = prev.moves + 1;
+    selected = null;
+    hintTarget = null;
+    playCardSound();
+    renderBoard();
+  }
+
+  function selectDifficulty(diff) {
+    difficulty = diff;
+    document.getElementById("diffBtnEasy").classList.toggle("active", diff === "easy");
+    document.getElementById("diffBtnNormal").classList.toggle("active", diff === "normal");
+    document.getElementById("diffBtnHard").classList.toggle("active", diff === "hard");
+
+    const badge = document.getElementById("diffBadge");
+    badge.className = "diff-badge" + (diff === "normal" ? " normal" : (diff === "hard" ? " hard" : ""));
+    const labelMap = { easy: "쉬움", normal: "보통", hard: "어려움" };
+    badge.textContent = labelMap[diff];
+
+    const descMap = {
+      easy: "• <strong>쉬움:</strong> A·2·3 등 낮은 숫자가 아래쪽(꺼내기 쉬운 위치)에 배치되어 술술 풀립니다.",
+      normal: "• <strong>보통:</strong> 52장이 고르게 섞여 있으며 프리셀 4칸을 전략적으로 활용해야 풀리는 표준 배치입니다.",
+      hard: "• <strong>어려움:</strong> A·2가 위쪽에 깊게 묻혀 있어 빈 줄과 슈퍼무브를 적극 활용해야 하는 고난도 배치입니다."
+    };
+    document.getElementById("diffDescText").innerHTML = descMap[diff];
+
+    closeModal(null, "menuModal");
+    startNewDeal();
+  }
+
+  function startNewDeal() {
+    if (isAnimating) return;
+    document.getElementById("winBanner").classList.remove("show");
+
+    tableau = generateFreeCellDeal(difficulty);
+    freeCells = [null, null, null, null];
+    foundations = [[], [], [], []];
+    selected = null;
+    hintTarget = null;
+    undoStack = [];
+    moves = 0;
+    gameCleared = false;
+    animateNextDeal = true;
+
+    syncViewportLayout();
+    startTimer();
+    playCardSound();
+    renderBoard();
+    animateNextDeal = false;
+
+    const diffKorean = { easy: "쉬움", normal: "보통", hard: "어려움" }[difficulty];
+    showToast(`✨ [${diffKorean}] 100% 풀림 검증 프리셀 세팅 완료!`);
+
+    setTimeout(() => runAutoFoundationSweep(false), 380);
+  }
+
+  // =========================================================
+  // 7. 상단 완성 자리(파운데이션) 안전 자동 연쇄 이동 엔진
+  // =========================================================
+  function isSafeToAutoFoundation(card) {
+    if (card.val <= 2) return true;
+    const oppIndices = card.color === "red" ? [0, 3] : [1, 2];
+    const minOppVal = Math.min(foundations[oppIndices[0]].length, foundations[oppIndices[1]].length);
+    return minOppVal >= card.val - 1;
+  }
+
+  function runAutoFoundationSweep(recordUndo = true) {
+    if (gameCleared || isAnimating) return;
+
+    for (let f = 0; f < 4; f++) {
+      const card = freeCells[f];
+      if (card && canMoveToFoundation(card, card.suitIdx) && isSafeToAutoFoundation(card)) {
+        if (recordUndo) saveUndoState();
+        const fromRect = getSlotBoundingRect("free", f, 0);
+        const toRect = getSlotBoundingRect("found", card.suitIdx, 0);
+        hideCardTemporarily("free", f, 0, 1);
+
+        foundations[card.suitIdx].push(card);
+        freeCells[f] = null;
+        moves++;
+        playCardSound();
+        isAnimating = true;
+
+        animateCardsFlight([{ card, fromRect, toRect, duration: 220 }], () => {
+          isAnimating = false;
+          renderBoard();
+          checkWinOrAutoReady();
+          if (!gameCleared) setTimeout(() => runAutoFoundationSweep(false), 50);
+        });
+        return;
+      }
+    }
+
+    for (let c = 0; c < 8; c++) {
+      const col = tableau[c];
+      if (col.length === 0) continue;
+      const idx = col.length - 1;
+      const top = col[idx];
+      if (canMoveToFoundation(top, top.suitIdx) && isSafeToAutoFoundation(top)) {
+        if (recordUndo) saveUndoState();
+        const fromRect = getSlotBoundingRect("tab", c, idx);
+        const toRect = getSlotBoundingRect("found", top.suitIdx, 0);
+        hideCardTemporarily("tab", c, idx, 1);
+
+        foundations[top.suitIdx].push(col.pop());
+        moves++;
+        playCardSound();
+        isAnimating = true;
+
+        animateCardsFlight([{ card: top, fromRect, toRect, duration: 220 }], () => {
+          isAnimating = false;
+          renderBoard();
+          checkWinOrAutoReady();
+          if (!gameCleared) setTimeout(() => runAutoFoundationSweep(false), 50);
+        });
+        return;
+      }
+    }
+  }
+
+  // =========================================================
+  // 8. 카드 이동 실행 엔진 (비행 애니메이션 연동)
+  // =========================================================
+  function executeMoveToFoundation(src, fIdx, customStartRects = null) {
+    let card = null;
+    const fromRect = (customStartRects && customStartRects[0]) || getSlotBoundingRect(src.zone, src.col, src.idx);
+    const toRect = getSlotBoundingRect("found", fIdx, 0);
+
+    if (src.zone === "free") {
+      card = freeCells[src.col];
+      if (!card || !canMoveToFoundation(card, fIdx)) return false;
+      if (!customStartRects) hideCardTemporarily("free", src.col, 0, 1);
+      saveUndoState();
+      foundations[fIdx].push(card);
+      freeCells[src.col] = null;
+    } else if (src.zone === "tab") {
+      const col = tableau[src.col];
+      if (src.idx !== col.length - 1) return false;
+      card = col[src.idx];
+      if (!canMoveToFoundation(card, fIdx)) return false;
+      if (!customStartRects) hideCardTemporarily("tab", src.col, src.idx, 1);
+      saveUndoState();
+      foundations[fIdx].push(col.pop());
+    } else {
+      return false;
+    }
+
+    moves++;
+    playCardSound();
+    isAnimating = true;
+
+    animateCardsFlight([{ card, fromRect, toRect, duration: 245 }], () => {
+      isAnimating = false;
+      renderBoard();
+      checkWinOrAutoReady();
+      if (!gameCleared) runAutoFoundationSweep(false);
+    });
+    return true;
+  }
+
+  function executeMoveToFreeCell(src, freeIdx, customStartRects = null) {
+    if (freeCells[freeIdx] !== null) return false;
+    let card = null;
+    const fromRect = (customStartRects && customStartRects[0]) || getSlotBoundingRect(src.zone, src.col, src.idx);
+    const toRect = getSlotBoundingRect("free", freeIdx, 0);
+
+    if (src.zone === "free") {
+      if (src.col === freeIdx) return false;
+      card = freeCells[src.col];
+      if (!card) return false;
+      if (!customStartRects) hideCardTemporarily("free", src.col, 0, 1);
+      saveUndoState();
+      freeCells[freeIdx] = card;
+      freeCells[src.col] = null;
+    } else if (src.zone === "tab") {
+      const col = tableau[src.col];
+      if (src.idx !== col.length - 1) return false;
+      card = col[src.idx];
+      if (!customStartRects) hideCardTemporarily("tab", src.col, src.idx, 1);
+      saveUndoState();
+      freeCells[freeIdx] = col.pop();
+    } else {
+      return false;
+    }
+
+    moves++;
+    playCardSound();
+    isAnimating = true;
+
+    animateCardsFlight([{ card, fromRect, toRect, duration: 245 }], () => {
+      isAnimating = false;
+      renderBoard();
+      if (!gameCleared) runAutoFoundationSweep(false);
+    });
+    return true;
+  }
+
+  function executeMoveToTableau(src, targetCol, customStartRects = null) {
+    const toColEl = document.getElementById(`tab${targetCol}`);
+    const existingCards = toColEl.querySelectorAll(".card");
+    const baseRect = existingCards.length > 0
+      ? existingCards[existingCards.length - 1].getBoundingClientRect()
+      : toColEl.getBoundingClientRect();
+    const stepOffset = existingCards.length > 0 ? currentCardStep : 0;
+
+    let movingFlights = [];
+
+    if (src.zone === "free") {
+      const card = freeCells[src.col];
+      if (!card || !canMoveToTableau(card, 1, targetCol)) return false;
+      const fromRect = (customStartRects && customStartRects[0]) || getSlotBoundingRect("free", src.col, 0);
+      if (!customStartRects) hideCardTemporarily("free", src.col, 0, 1);
+      saveUndoState();
+      tableau[targetCol].push(card);
+      freeCells[src.col] = null;
+
+      movingFlights.push({
+        card,
+        fromRect,
+        toRect: { left: baseRect.left, top: baseRect.top + stepOffset, width: baseRect.width, height: baseRect.height },
+        duration: 255
+      });
+    } else if (src.zone === "tab") {
+      if (src.col === targetCol) return false;
+      const colCards = tableau[src.col];
+      if (!isValidDescendingSeq(colCards, src.idx)) return false;
+      const movingCards = colCards.slice(src.idx);
+      if (!canMoveToTableau(movingCards[0], movingCards.length, targetCol)) return false;
+
+      movingCards.forEach((c, offsetIdx) => {
+        const fRect = (customStartRects && customStartRects[offsetIdx]) || getSlotBoundingRect("tab", src.col, src.idx + offsetIdx);
+        movingFlights.push({
+          card: c,
+          fromRect: fRect,
+          toRect: {
+            left: baseRect.left,
+            top: baseRect.top + stepOffset + offsetIdx * currentCardStep,
+            width: baseRect.width,
+            height: baseRect.height
+          },
+          duration: 255
+        });
+      });
+
+      if (!customStartRects) hideCardTemporarily("tab", src.col, src.idx, movingCards.length);
+      saveUndoState();
+      tableau[src.col].splice(src.idx);
+      tableau[targetCol].push(...movingCards);
+    } else {
+      return false;
+    }
+
+    moves++;
+    playCardSound();
+    isAnimating = true;
+
+    animateCardsFlight(movingFlights, () => {
+      isAnimating = false;
+      renderBoard();
+      checkWinOrAutoReady();
+      if (!gameCleared) runAutoFoundationSweep(false);
+    });
+    return true;
+  }
+
+  function handleCardTap(zone, col, idx) {
+    if (gameCleared || isAnimating) return;
+    initAudio();
+    hintTarget = null;
+
+    if (selected) {
+      if (selected.zone === zone && selected.col === col && selected.idx === idx) {
+        trySmartAutoMove(zone, col, idx);
+        selected = null;
+        return;
+      }
+      if (zone === "tab" && executeMoveToTableau(selected, col)) {
+        selected = null;
+        return;
+      }
+      if (zone === "found" && executeMoveToFoundation(selected, col)) {
+        selected = null;
+        return;
+      }
+      if (zone === "free" && executeMoveToFreeCell(selected, col)) {
+        selected = null;
+        return;
+      }
+      selected = null;
+    }
+
+    if (trySmartAutoMove(zone, col, idx)) return;
+
+    if (zone === "free" && freeCells[col]) {
+      selected = { zone: "free", col, idx: 0 };
+    } else if (zone === "tab" && tableau[col][idx] && isValidDescendingSeq(tableau[col], idx)) {
+      selected = { zone: "tab", col, idx };
+    } else if (zone === "tab") {
+      showToast("⚠️ 교차 색상으로 순서대로 이어진 묶음만 이동할 수 있습니다.");
+    }
+    renderBoard();
+  }
+
+  function trySmartAutoMove(zone, col, idx) {
+    let leadCard = null;
+    let count = 1;
+
+    if (zone === "free") {
+      leadCard = freeCells[col];
+      if (!leadCard) return false;
+    } else if (zone === "tab") {
+      if (!isValidDescendingSeq(tableau[col], idx)) return false;
+      leadCard = tableau[col][idx];
+      count = tableau[col].length - idx;
+    } else {
+      return false;
+    }
+
+    if (count === 1 && canMoveToFoundation(leadCard, leadCard.suitIdx)) {
+      return executeMoveToFoundation({ zone, col, idx }, leadCard.suitIdx);
+    }
+
+    for (let t = 0; t < 8; t++) {
+      if (zone === "tab" && t === col) continue;
+      if (tableau[t].length > 0 && canMoveToTableau(leadCard, count, t)) {
+        return executeMoveToTableau({ zone, col, idx }, t);
+      }
+    }
+
+    for (let t = 0; t < 8; t++) {
+      if (zone === "tab" && t === col) continue;
+      if (tableau[t].length === 0 && canMoveToTableau(leadCard, count, t)) {
+        if (zone === "tab" && idx === 0) continue;
+        return executeMoveToTableau({ zone, col, idx }, t);
+      }
+    }
+
+    if (count === 1 && zone === "tab") {
+      const emptyFreeIdx = freeCells.findIndex(c => c === null);
+      if (emptyFreeIdx !== -1) {
+        return executeMoveToFreeCell({ zone, col, idx }, emptyFreeIdx);
+      }
+    }
+
+    return false;
+  }
+
+  function onEmptySlotClick(zone, col) {
+    if (!selected || isAnimating) return;
+    if (zone === "free") {
+      executeMoveToFreeCell(selected, col);
+    } else if (zone === "found") {
+      executeMoveToFoundation(selected, col);
+    } else if (zone === "tab") {
+      executeMoveToTableau(selected, col);
+    }
+    selected = null;
+    renderBoard();
+  }
+
+  // =========================================================
+  // 9. 카드 & 겹친 연속 묶음 드래그 앤 드롭(Drag & Drop) 엔진
+  // =========================================================
+  let dragState = null;
+
+  function startCardDrag(zone, col, idx, e) {
+    if (gameCleared || isAnimating || dragState) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    e.stopPropagation();
+
+    let cardsToDrag = [];
+    let sourceEls = [];
+
+    if (zone === "free") {
+      if (!freeCells[col]) return;
+      cardsToDrag = [freeCells[col]];
+      const el = document.querySelector(`#free${col} .card`);
+      if (el) sourceEls = [el];
+    } else if (zone === "tab") {
+      const colCards = tableau[col];
+      if (!colCards[idx]) return;
+      if (!isValidDescendingSeq(colCards, idx)) {
+        showToast("⚠️ 교차 색상으로 순서대로 이어진 묶음만 드래그할 수 있습니다.");
+        return;
+      }
+      const seqLen = colCards.length - idx;
+      if (seqLen > getMaxSuperMoveCount(false)) {
+        showToast(`⚠️ 현재 빈 칸 수로는 최대 ${getMaxSuperMoveCount(false)}장까지만 한 번에 옮길 수 있습니다.`);
+        return;
+      }
+      cardsToDrag = colCards.slice(idx);
+      const colEl = document.getElementById(`tab${col}`);
+      sourceEls = Array.from(colEl.querySelectorAll(".card")).slice(idx);
+    }
+
+    if (cardsToDrag.length === 0 || sourceEls.length === 0) return;
+
+    const baseRect = sourceEls[0].getBoundingClientRect();
+    const initialRects = sourceEls.map(el => el.getBoundingClientRect());
+
+    dragState = {
+      zone,
+      col,
+      idx,
+      cards: cardsToDrag,
+      sourceEls,
+      initialRects,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - baseRect.left,
+      offsetY: e.clientY - baseRect.top,
+      hasMoved: false,
+      ghostEls: [],
+      hoverTarget: null
+    };
+  }
+
+  function onGlobalPointerMove(e) {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.hasMoved) {
+      if (Math.hypot(dx, dy) < 7) return;
+      dragState.hasMoved = true;
+      selected = null;
+      hintTarget = null;
+      initAudio();
+
+      const animLayer = document.getElementById("animLayer");
+      dragState.sourceEls.forEach((srcEl, i) => {
+        const r = dragState.initialRects[i];
+        const ghost = createCardDOM(dragState.cards[i], false, false, false);
+        ghost.classList.add("drag-ghost-card");
+        ghost.style.left = "0px";
+        ghost.style.top = "0px";
+        ghost.style.width = `${r.width}px`;
+        ghost.style.height = `${r.height}px`;
+        ghost.style.zIndex = String(150 + i);
+        ghost.dataset.relTop = String(r.top - dragState.initialRects[0].top);
+        animLayer.appendChild(ghost);
+        dragState.ghostEls.push(ghost);
+        srcEl.classList.add("dragging-source");
+      });
+    }
+
+    const curX = e.clientX - dragState.offsetX;
+    const curY = e.clientY - dragState.offsetY;
+
+    dragState.ghostEls.forEach((ghost) => {
+      const relTop = parseFloat(ghost.dataset.relTop) || 0;
+      ghost.style.transform = `translate3d(${curX}px, ${curY + relTop}px, 0) scale(1.04)`;
+    });
+
+    updateDragHoverTarget(e.clientX, e.clientY);
+  }
+
+  function clearDropHoverStyles() {
+    document.querySelectorAll(".drop-target-hover").forEach(el => el.classList.remove("drop-target-hover"));
+  }
+
+  function updateDragHoverTarget(clientX, clientY) {
+    clearDropHoverStyles();
+    if (!dragState) return;
+    dragState.hoverTarget = null;
+    const leadCard = dragState.cards[0];
+
+    if (dragState.cards.length === 1) {
+      for (let f = 0; f < 4; f++) {
+        const fcEl = document.getElementById(`free${f}`);
+        const r = fcEl.getBoundingClientRect();
+        if (clientX >= r.left - 4 && clientX <= r.right + 4 && clientY >= r.top - 6 && clientY <= r.bottom + 6) {
+          if (freeCells[f] === null && !(dragState.zone === "free" && dragState.col === f)) {
+            fcEl.classList.add("drop-target-hover");
+            dragState.hoverTarget = { type: "free", col: f };
+          }
+          return;
+        }
+      }
+      for (let p = 0; p < 4; p++) {
+        const fdEl = document.getElementById(`found${p}`);
+        const r = fdEl.getBoundingClientRect();
+        if (clientX >= r.left - 4 && clientX <= r.right + 4 && clientY >= r.top - 6 && clientY <= r.bottom + 6) {
+          if (canMoveToFoundation(leadCard, p)) {
+            fdEl.classList.add("drop-target-hover");
+            dragState.hoverTarget = { type: "found", col: p };
+          }
+          return;
+        }
+      }
+    }
+
+    for (let c = 0; c < 8; c++) {
+      if (dragState.zone === "tab" && dragState.col === c) continue;
+      const tEl = document.getElementById(`tab${c}`);
+      const r = tEl.getBoundingClientRect();
+      if (clientX >= r.left - 3 && clientX <= r.right + 3 && clientY >= r.top - 10 && clientY <= r.bottom + 24) {
+        if (canMoveToTableau(leadCard, dragState.cards.length, c)) {
+          tEl.classList.add("drop-target-hover");
+          dragState.hoverTarget = { type: "tab", col: c };
+        }
+        return;
+      }
+    }
+  }
+
+  function onGlobalPointerUp() {
+    if (!dragState) return;
+    const ds = dragState;
+    dragState = null;
+    clearDropHoverStyles();
+
+    if (!ds.hasMoved) {
+      handleCardTap(ds.zone, ds.col, ds.idx);
+      return;
+    }
+
+    const currentGhostRects = ds.ghostEls.map(g => g.getBoundingClientRect());
+    ds.ghostEls.forEach(g => g.remove());
+
+    const src = { zone: ds.zone, col: ds.col, idx: ds.idx };
+
+    if (ds.hoverTarget) {
+      if (ds.hoverTarget.type === "free") {
+        if (executeMoveToFreeCell(src, ds.hoverTarget.col, currentGhostRects)) return;
+      } else if (ds.hoverTarget.type === "found") {
+        if (executeMoveToFoundation(src, ds.hoverTarget.col, currentGhostRects)) return;
+      } else if (ds.hoverTarget.type === "tab") {
+        if (executeMoveToTableau(src, ds.hoverTarget.col, currentGhostRects)) return;
+      }
+    }
+
+    isAnimating = true;
+    const returnFlights = ds.cards.map((c, i) => ({
+      card: c,
+      fromRect: currentGhostRects[i],
+      toRect: ds.initialRects[i],
+      duration: 210
+    }));
+
+    animateCardsFlight(returnFlights, () => {
+      isAnimating = false;
+      renderBoard();
+    });
+  }
+
+  // =========================================================
+  // 10. 힌트 기능 & 자동 완성
+  // =========================================================
+  function showNextMoveHint() {
+    if (gameCleared || isAnimating) return;
+    hintTarget = null;
+
+    for (let f = 0; f < 4; f++) {
+      const c = freeCells[f];
+      if (c && canMoveToFoundation(c, c.suitIdx)) {
+        hintTarget = { zone: "free", col: f };
+        renderBoard();
+        return;
+      }
+    }
+    for (let c = 0; c < 8; c++) {
+      if (tableau[c].length === 0) continue;
+      const top = tableau[c][tableau[c].length - 1];
+      if (canMoveToFoundation(top, top.suitIdx)) {
+        hintTarget = { zone: "tab", col: c, idx: tableau[c].length - 1 };
+        renderBoard();
+        return;
+      }
+    }
+
+    for (let f = 0; f < 4; f++) {
+      const c = freeCells[f];
+      if (!c) continue;
+      for (let t = 0; t < 8; t++) {
+        if (tableau[t].length > 0 && canMoveToTableau(c, 1, t)) {
+          hintTarget = { zone: "free", col: f };
+          renderBoard();
+          return;
+        }
+      }
+    }
+
+    for (let c = 0; c < 8; c++) {
+      const colCards = tableau[c];
+      if (colCards.length === 0) continue;
+      let seqStart = colCards.length - 1;
+      while (seqStart > 0 && isValidDescendingSeq(colCards, seqStart - 1)) seqStart--;
+      const lead = colCards[seqStart];
+      const count = colCards.length - seqStart;
+
+      for (let t = 0; t < 8; t++) {
+        if (c === t) continue;
+        if (tableau[t].length > 0 && canMoveToTableau(lead, count, t)) {
+          hintTarget = { zone: "tab", col: c, idx: seqStart };
+          renderBoard();
+          return;
+        }
+      }
+    }
+
+    const emptyFree = freeCells.findIndex(c => c === null);
+    if (emptyFree !== -1) {
+      for (let c = 0; c < 8; c++) {
+        if (tableau[c].length > 0) {
+          hintTarget = { zone: "tab", col: c, idx: tableau[c].length - 1 };
+          renderBoard();
+          showToast("💡 카드를 왼쪽 위 FREE 칸으로 잠시 빼서 아래 카드를 여세요!");
+          return;
+        }
+      }
+    }
+
+    showToast("💡 되돌리기를 활용하거나 다른 순서를 시도해 보세요!");
+  }
+
+  function isAutoCompleteAvailable() {
+    if (gameCleared) return false;
+    return tableau.every(col => {
+      for (let i = 0; i < col.length - 1; i++) {
+        if (col[i].val < col[i + 1].val) return false;
+      }
+      return true;
+    });
+  }
+
+  function autoCompleteAll() {
+    if (!isAutoCompleteAvailable() || isAnimating) return;
+    saveUndoState();
+
+    function stepAuto() {
+      let moved = false;
+
+      for (let f = 0; f < 4; f++) {
+        const c = freeCells[f];
+        if (c && canMoveToFoundation(c, c.suitIdx)) {
+          const fromRect = getSlotBoundingRect("free", f, 0);
+          const toRect = getSlotBoundingRect("found", c.suitIdx, 0);
+          hideCardTemporarily("free", f, 0, 1);
+
+          foundations[c.suitIdx].push(c);
+          freeCells[f] = null;
+          moves++;
+          moved = true;
+          playCardSound();
+          isAnimating = true;
+
+          animateCardsFlight([{ card: c, fromRect, toRect, duration: 140 }], () => {
+            isAnimating = false;
+            renderBoard();
+            setTimeout(stepAuto, 25);
+          });
+          return;
+        }
+      }
+
+      for (let c = 0; c < 8; c++) {
+        if (tableau[c].length === 0) continue;
+        const idx = tableau[c].length - 1;
+        const top = tableau[c][idx];
+        if (canMoveToFoundation(top, top.suitIdx)) {
+          const fromRect = getSlotBoundingRect("tab", c, idx);
+          const toRect = getSlotBoundingRect("found", top.suitIdx, 0);
+          hideCardTemporarily("tab", c, idx, 1);
+
+          foundations[top.suitIdx].push(tableau[c].pop());
+          moves++;
+          moved = true;
+          playCardSound();
+          isAnimating = true;
+
+          animateCardsFlight([{ card: top, fromRect, toRect, duration: 140 }], () => {
+            isAnimating = false;
+            renderBoard();
+            setTimeout(stepAuto, 25);
+          });
+          return;
+        }
+      }
+
+      if (!moved) {
+        isAnimating = false;
+        checkWinOrAutoReady();
+      }
+    }
+    stepAuto();
+  }
+
+  function checkWinOrAutoReady() {
+    const totalFound = foundations.reduce((acc, f) => acc + f.length, 0);
+    if (totalFound === 52 && !gameCleared) {
+      gameCleared = true;
+      clearStats[difficulty]++;
+      playWinSound();
+      const timeStr = document.getElementById("timeVal").textContent;
+      document.getElementById("winSummaryText").textContent = `이동 ${moves}회 · 시간 ${timeStr}`;
+      document.getElementById("winBanner").classList.add("show");
+    }
+  }
+
+  // =========================================================
+  // 11. 화면 렌더링 (PC·스마트폰 화면 비율 자동 맞춤 & 겹침 간격 최적화)
+  // =========================================================
+
+  function createCardDOM(card, isSelected, isHint, dealDelayMs = 0) {
+    const div = document.createElement("div");
+    const customSvgUrl = getSharedSvgUrlForCard(card);
+
+    div.className = `card ${card.color}`
+      + (customSvgUrl ? " svg-loaded" : "")
+      + (isSelected ? " selected" : "")
+      + (isHint ? " hint-glow" : "")
+      + (dealDelayMs > 0 ? " deal-in" : "");
+
+    if (dealDelayMs > 0) {
+      div.style.animationDelay = `${dealDelayMs}ms`;
+    }
+
+    if (customSvgUrl) {
+      div.innerHTML = `<img class="card-svg-img" src="${customSvgUrl}" alt="${card.suit}${card.rank}">`;
+      const imgEl = div.querySelector("img"); // 👈 추가
+      imgEl.onerror = () => { // 👈 추가
+        div.classList.remove("svg-loaded"); // 👈 추가
+        div.innerHTML = createFallbackCardDOMHTML(card); // 👈 추가
+      }; // 👈 추가
+      return div;
+    }
+
+    div.innerHTML = createFallbackCardDOMHTML(card); // 👈 수정
+    return div;
+  }
+
+  function createFallbackCardDOMHTML(card) { // 👈 추가
+    const suitSvgMarkup = SUIT_SVG[card.suit] || card.suit;
+    return `
+      <div class="card-top-bar">
+        <span class="card-rank-txt">${card.rank}</span>
+        <span class="card-suit-mini">${suitSvgMarkup}</span>
+      </div>
+      <div class="card-center-suit">${suitSvgMarkup}</div>
+    `;
+  } // 👈 추가
+
+
+  function renderBoard() {
+    document.getElementById("superMoveVal").textContent = getMaxSuperMoveCount(false);
+    document.getElementById("movesVal").textContent = moves.toLocaleString();
+    document.getElementById("undoBtn").disabled = (undoStack.length === 0 || gameCleared);
+    document.getElementById("autoBtn").disabled = !isAutoCompleteAvailable();
+
+    // 1. 상단 프리셀 4칸
+    for (let f = 0; f < 4; f++) {
+      const fEl = document.getElementById(`free${f}`);
+      fEl.innerHTML = `<span class="cell-placeholder">FREE</span>`;
+      const card = freeCells[f];
+      if (card) {
+        const isSel = selected && selected.zone === "free" && selected.col === f;
+        const isHint = hintTarget && hintTarget.zone === "free" && hintTarget.col === f;
+        const cardEl = createCardDOM(card, isSel, isHint, 0);
+        cardEl.addEventListener("pointerdown", (e) => startCardDrag("free", f, 0, e));
+        fEl.appendChild(cardEl);
+      }
+    }
+
+    // 2. 상단 완성 파운데이션 4칸
+    const suitSymbols = ["♠", "♥", "♦", "♣"];
+    for (let p = 0; p < 4; p++) {
+      const pEl = document.getElementById(`found${p}`);
+      pEl.innerHTML = `<span class="cell-placeholder">${suitSymbols[p]}</span>`;
+      const pile = foundations[p];
+      if (pile.length > 0) {
+        const topCard = pile[pile.length - 1];
+        const cardEl = createCardDOM(topCard, false, false, 0);
+        cardEl.style.cursor = "default";
+        cardEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+        pEl.appendChild(cardEl);
+      }
+    }
+
+    // 3. 하단 8열 작업줄 (PC·스마트폰 카드 크기와 높이에 맞춰 최적 간격 산출)
+    const rowEl = document.getElementById("tableauRow");
+    const colHeight = rowEl.clientHeight || 340;
+    const colWidth = rowEl.clientWidth / 8;
+    const cardHeight = colWidth * (98 / 70);
+
+    // 카드 높이에 비례한 기본 겹침 간격 (PC에서 카드가 커지면 간격도 비례해서 넓어짐)
+    const idealStep = Math.max(22, Math.min(34, Math.round(cardHeight * 0.27)));
+    const maxUsableTop = Math.max(40, colHeight - cardHeight - 6);
+
+    let maxCardsInAnyCol = 1;
+    for (let c = 0; c < 8; c++) {
+      if (tableau[c].length > maxCardsInAnyCol) maxCardsInAnyCol = tableau[c].length;
+    }
+
+    let globalStep = idealStep;
+    if (maxCardsInAnyCol > 1) {
+      const needed = (maxCardsInAnyCol - 1) * idealStep;
+      if (needed > maxUsableTop) {
+        globalStep = Math.max(13, Math.floor(maxUsableTop / (maxCardsInAnyCol - 1)));
+      }
+    }
+    currentCardStep = globalStep;
+
+    for (let c = 0; c < 8; c++) {
+      const colEl = document.getElementById(`tab${c}`);
+      colEl.innerHTML = "";
+      const cards = tableau[c];
+      if (cards.length === 0) continue;
+
+      let colStep = globalStep;
+      if (cards.length > 1 && (cards.length - 1) * colStep > maxUsableTop) {
+        colStep = Math.max(13, Math.floor(maxUsableTop / (cards.length - 1)));
+      }
+
+      cards.forEach((card, idx) => {
+        const isSel = selected && selected.zone === "tab" && selected.col === c && idx >= selected.idx;
+        const isHint = hintTarget && hintTarget.zone === "tab" && hintTarget.col === c && idx >= hintTarget.idx;
+        const dealDelay = animateNextDeal ? (idx * 18 + c * 10) : 0;
+
+        const cardEl = createCardDOM(card, isSel, isHint, dealDelay);
+        cardEl.style.top = `${idx * colStep}px`;
+        cardEl.style.zIndex = String(idx + 1);
+        cardEl.addEventListener("pointerdown", (e) => startCardDrag("tab", c, idx, e));
+
+        colEl.appendChild(cardEl);
+      });
+    }
+  }
+
+  // =========================================================
+  // 12. 모든 UI 이벤트 안전 바인딩
+  // =========================================================
+  function bindAllUIEvents() {
+    document.getElementById("diffBadge").addEventListener("click", () => openModal("menuModal"));
+    document.getElementById("hintBtn").addEventListener("click", showNextMoveHint);
+    document.getElementById("maxScreenBtn").addEventListener("click", toggleMaximizeScreen);
+    document.getElementById("menuBtn").addEventListener("click", () => openModal("menuModal"));
+
+    for (let f = 0; f < 4; f++) {
+      document.getElementById(`free${f}`).addEventListener("click", () => onEmptySlotClick("free", f));
+    }
+    for (let p = 0; p < 4; p++) {
+      document.getElementById(`found${p}`).addEventListener("click", () => onEmptySlotClick("found", p));
+    }
+    for (let c = 0; c < 8; c++) {
+      document.getElementById(`tab${c}`).addEventListener("click", () => onEmptySlotClick("tab", c));
+    }
+
+    document.addEventListener("pointermove", onGlobalPointerMove);
+    document.addEventListener("pointerup", onGlobalPointerUp);
+    document.addEventListener("pointercancel", onGlobalPointerUp);
+
+    document.getElementById("winRestartBtn").addEventListener("click", startNewDeal);
+    document.getElementById("newDealBtn").addEventListener("click", startNewDeal);
+    document.getElementById("undoBtn").addEventListener("click", undoMove);
+    document.getElementById("autoBtn").addEventListener("click", autoCompleteAll);
+    document.getElementById("diffOpenBtn").addEventListener("click", () => openModal("menuModal"));
+
+    document.getElementById("diffBtnEasy").addEventListener("click", () => selectDifficulty("easy"));
+    document.getElementById("diffBtnNormal").addEventListener("click", () => selectDifficulty("normal"));
+    document.getElementById("diffBtnHard").addEventListener("click", () => selectDifficulty("hard"));
+
+    document.getElementById("menuModal").addEventListener("click", (e) => closeModal(e, "menuModal"));
+    document.getElementById("menuModalBox").addEventListener("click", (e) => e.stopPropagation());
+    document.getElementById("closeMenuBtn").addEventListener("click", () => closeModal(null, "menuModal"));
+
+    document.getElementById("rulesModal").addEventListener("click", (e) => closeModal(e, "rulesModal"));
+    document.getElementById("rulesModalBox").addEventListener("click", (e) => e.stopPropagation());
+    document.getElementById("closeRulesBtn").addEventListener("click", () => closeModal(null, "rulesModal"));
+
+    document.getElementById("statsModal").addEventListener("click", (e) => closeModal(e, "statsModal"));
+    document.getElementById("statsModalBox").addEventListener("click", (e) => e.stopPropagation());
+    document.getElementById("closeStatsBtn").addEventListener("click", () => closeModal(null, "statsModal"));
+
+    const volSlider = document.getElementById("volumeSlider");
+    const volText = document.getElementById("volumeText");
+    volSlider.addEventListener("input", (e) => {
+      masterVolume = parseFloat(e.target.value);
+      volText.textContent = Math.round(masterVolume * 100) + "%";
+    });
+
+    window.addEventListener("resize", () => {
+      syncViewportLayout();
+      renderBoard();
+    });
+  }
+
+  syncViewportLayout();
+  bindAllUIEvents();
+  startNewDeal();
+</script>
+</body>
+</html>

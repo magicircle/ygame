@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BACCARAT (정통 카지노 바카라)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+        }
+        /* 화면 전체를 하나의 은은한 녹색 펠트 게임판으로 채움 */
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            min-height: 100dvh;
+            background: radial-gradient(ellipse at center, #146339 0%, #09351d 85%, #041d0f 100%);
+            color: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 4px 6px calc(6px + env(safe-area-inset-bottom));
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        .app-wrapper {
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            min-height: 540px;
+            background: transparent;
+            border: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: visible;
+        }
+
+
+        /* 상단 헤더: 배경·테두리 투명 처리 + 타이틀 + 압축된 '⚙️ 메뉴' 단추 */
+        header {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            background: transparent;
+            border: none;
+            gap: 8px;
+        }
+        header h1 {
+            font-size: clamp(20px, 5.2vw, 26px);
+            font-weight: 900;
+            color: #ffd700;
+            letter-spacing: -0.6px;
+            line-height: 1.05;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+            white-space: nowrap;
+        }
+        .btn-menu {
+            height: 34px;
+            min-width: 84px;
+            background: linear-gradient(180deg, #2b2b2b, #161616);
+            color: #ffd700;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 7px;
+            padding: 0 12px;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: -0.4px;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+            transition: transform 0.12s;
+        }
+        .btn-menu:active { transform: scale(0.95); }
+
+        /* 카드가 놓이는 게임판(캔버스) 영역 - 출목표 제거로 확보된 세로폭까지 전부 차지 */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* 하단 조작부: 별도 박스 배경/테두리 없이 녹색 게임판 위에 바로 배치 */
+        .controls-panel {
+            flex-shrink: 0;
+            background: transparent;
+            border: none;
+            padding: 4px 6px 6px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+        /* 왼쪽 지갑 영역: 칩 스택 + 보유코인 금액 (터치 시 +1,000 충전) */
+        .wallet-column {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+        }
+        .wallet-column:active { transform: scale(0.96); }
+
+        .chip-stack-stage {
+            position: relative;
+            width: 100%;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+        .mini-stack-chip {
+            position: absolute;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2.5px dashed rgba(255, 255, 255, 0.92);
+            font-weight: 900;
+            font-size: 11px;
+            line-height: 1;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: -0.5px;
+            box-shadow: -2px 2px 5px rgba(0,0,0,0.85), inset 0 0 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .wallet-empty-msg {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.55);
+            font-weight: 800;
+        }
+        .wallet-text-box {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: clamp(30px, 8.2vw, 38px);
+            line-height: 1.05;
+            color: #ffd700;
+            letter-spacing: -1px;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.95);
+            white-space: nowrap;
+        }
+
+        .right-controls-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .chips-rack {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+        .chip-btn {
+            width: clamp(48px, 12.8vw, 54px);
+            height: clamp(48px, 12.8vw, 54px);
+            border-radius: 50%;
+            border: 2.5px dashed rgba(255, 255, 255, 0.94);
+            font-weight: 900;
+            font-size: clamp(14px, 3.6vw, 16px);
+            line-height: 1;
+            padding: 0;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            letter-spacing: -0.5px;
+            box-shadow: 0 3px 7px rgba(0,0,0,0.88), inset 0 0 4px rgba(0,0,0,0.65);
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .chip-btn.active {
+            transform: scale(1.07);
+            box-shadow: 0 0 14px #ffd700, 0 0 5px #ffd700;
+            border-color: #ffd700;
+            z-index: 2;
+        }
+        .chip-10 { background: #1e88e5; }
+        .chip-100 { background: #212121; }
+        .chip-500 { background: #f4511e; }
+        .chip-1000 { background: #8e24aa; }
+
+        .action-btns {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            width: 100%;
+        }
+        .act-btn {
+            width: 100%;
+            height: 40px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255,255,255,0.28);
+            font-weight: 900;
+            font-size: 13.5px;
+            cursor: pointer;
+            transition: transform 0.12s;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.75);
+            text-align: center;
+            white-space: nowrap;
+            padding: 0 2px;
+        }
+        .act-btn:active:not(:disabled) { transform: scale(0.95); }
+        .act-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+        .btn-new { background: linear-gradient(180deg, #546e7a, #37474f); color: #fff; }
+        .btn-rebet { background: linear-gradient(180deg, #8d5524, #5d3410); color: #ffd599; border-color: rgba(255, 193, 7, 0.35); }
+        .btn-deal {
+            background: linear-gradient(180deg, #ffd54f, #ff8f00);
+            color: #111;
+            border-color: #fff3cd;
+        }
+
+        /* 통합 메뉴 모달 & 서브 모달 스타일 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.84);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-box {
+            background: #102519;
+            border: 2px solid #d4af37;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            padding: 16px;
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .modal-header h2 {
+            color: #ffd700;
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            color: #ccc;
+            font-size: 19px;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+
+        .menu-section {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .menu-section-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #f5d76e;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .volume-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .volume-row input[type="range"] {
+            flex: 1;
+            accent-color: #ffd700;
+            height: 6px;
+            cursor: pointer;
+        }
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .menu-action-btn {
+            background: linear-gradient(180deg, #243b2e, #16261d);
+            color: #fff;
+            border: 1px solid rgba(212, 175, 55, 0.65);
+            border-radius: 8px;
+            padding: 10px 8px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: transform 0.12s;
+        }
+        .menu-action-btn:active { transform: scale(0.96); }
+        .menu-action-btn.refill-btn {
+            background: linear-gradient(180deg, #2e7d32, #1b5e20);
+            border-color: #4eff91;
+            color: #b9f6ca;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 0.82rem;
+        }
+        th, td {
+            border: 1px solid #2e4d3c;
+            padding: 6px 4px;
+            text-align: center;
+        }
+        th {
+            background: #1d3528;
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <!-- 상단 구성: 투명 배경 위의 타이틀 + 압축된 '⚙️ 메뉴' 단추 -->
+    <header>
+        <h1>♠ 바카라 ♥</h1>
+        <button class="btn-menu" onclick="openModal('menuModal')">⚙️ 메뉴</button>
+    </header>
+
+    <!-- 게임판(캔버스) - 출목표 제거 후 확보된 세로폭 전체 활용 -->
+    <div class="canvas-container" id="canvasContainer">
+        <canvas id="baccaratCanvas" width="1120" height="1180"></canvas>
+    </div>
+
+    <!-- 하단 조작부: 투명 배경 위 좌측 보유코인 칩 스택 & 금액 + 우측 베팅칩 4개 & 단추 3개 -->
+    <div class="controls-panel">
+        <div class="wallet-column" onclick="addCoins1000()" title="터치 시 보유 코인 +1,000 충전">
+            <div class="chip-stack-stage" id="chipStackStage"></div>
+            <div class="wallet-text-box" id="val-balance">5,000</div>
+        </div>
+        <div class="right-controls-stack">
+            <div class="chips-rack" id="chipsRack">
+                <button class="chip-btn chip-10 active" data-val="10">10</button>
+                <button class="chip-btn chip-100" data-val="100">100</button>
+                <button class="chip-btn chip-500" data-val="500">500</button>
+                <button class="chip-btn chip-1000" data-val="1000">1K</button>
+            </div>
+            <div class="action-btns">
+                <button class="act-btn btn-new" id="btnNew" onclick="newGame()">새게임</button>
+                <button class="act-btn btn-rebet" id="btnRebet" onclick="handleRebetOrClear()">재베팅</button>
+                <button class="act-btn btn-deal" id="btnDeal" onclick="dealCards()">카드분배</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 통합 설정 및 정보 메뉴 모달 -->
+<div class="modal-overlay" id="menuModal" onclick="closeModalOnBg(event, 'menuModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>⚙️ 게임 메뉴 & 설정</h2>
+            <button class="close-modal" onclick="closeModal('menuModal')">&times;</button>
+        </div>
+
+        <!-- 효과음 음량 조절 -->
+        <div class="menu-section">
+            <div class="menu-section-title">
+                <span>🔊 효과음 음량</span>
+                <span id="volumeText" style="color:#4eff91;">60%</span>
+            </div>
+            <div class="volume-row">
+                <span id="soundIcon" style="font-size:15px;">🔊</span>
+                <input type="range" id="volumeSlider" min="0" max="100" value="60" aria-label="효과음 음량">
+            </div>
+        </div>
+
+        <!-- 메뉴 기능 버튼 그리드 -->
+        <div class="menu-grid">
+            <button class="menu-action-btn" onclick="switchModal('menuModal', 'payoutModal')">📜 배당표 안내</button>
+            <button class="menu-action-btn" onclick="switchModal('menuModal', 'statsModal')">📊 플레이 통계</button>
+            <button class="menu-action-btn refill-btn" onclick="closeModal('menuModal'); addCoins1000();">💰 +1,000 충전</button>
+        </div>
+    </div>
+</div>
+
+<!-- 배당표 모달 -->
+<div class="modal-overlay" id="payoutModal" onclick="closeModalOnBg(event, 'payoutModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>📜 정통 바카라 배당표 & 규칙</h2>
+            <button class="close-modal" onclick="closeModal('payoutModal')">&times;</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>베팅 구역</th>
+                    <th>배당률</th>
+                    <th>설명</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="color:#4fc3f7; font-weight:bold;">PLAYER (플레이어)</td>
+                    <td>X1 (2배)</td>
+                    <td>플레이어 점수가 높을 때 승리 (Tie 시 원금 반환)</td>
+                </tr>
+                <tr>
+                    <td style="color:#ff8a80; font-weight:bold;">BANKER (뱅커)</td>
+                    <td>X0.95 (1.95배)</td>
+                    <td>뱅커 점수가 높을 때 승리 (5% 커미션 적용, Tie 시 반환)</td>
+                </tr>
+                <tr>
+                    <td style="color:#81c784; font-weight:bold;">TIE (타이)</td>
+                    <td>X8 (9배)</td>
+                    <td>플레이어와 뱅커의 최종 점수가 동점일 때 승리</td>
+                </tr>
+                <tr>
+                    <td style="color:#ffd54f; font-weight:bold;">PLAYER PAIR</td>
+                    <td>X11 (12배)</td>
+                    <td>플레이어의 처음 2장 카드 숫자가 같을 때 적중</td>
+                </tr>
+                <tr>
+                    <td style="color:#ffd54f; font-weight:bold;">BANKER PAIR</td>
+                    <td>X11 (12배)</td>
+                    <td>뱅커의 처음 2장 카드 숫자가 같을 때 적중</td>
+                </tr>
+            </tbody>
+        </table>
+        <p style="font-size:0.78rem; color:#b0bec5; line-height:1.4;">
+            • <strong>내추럴(Natural):</strong> 처음 두 장의 합이 8 또는 9이면 양쪽 모두 추가 카드를 받지 않고 즉시 승패를 판정합니다.<br>
+            • <strong>서드 카드 룰:</strong> 내추럴이 아닐 경우, 플레이어는 0~5일 때 1장을 더 받으며 뱅커는 자신의 점수와 플레이어의 3번째 카드에 따라 정통 규칙대로 드로우합니다.
+        </p>
+    </div>
+</div>
+
+<!-- 통계 모달 -->
+<div class="modal-overlay" id="statsModal" onclick="closeModalOnBg(event, 'statsModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>📊 세션 게임 통계</h2>
+            <button class="close-modal" onclick="closeModal('statsModal')">&times;</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>구분</th>
+                    <th>횟수</th>
+                    <th>비율</th>
+                </tr>
+            </thead>
+            <tbody id="statsBody"></tbody>
+        </table>
+        <div style="text-align:right; font-size:0.82rem; color:#ffd700;" id="statsTotalHands">총 진행 라운드: 0판</div>
+    </div>
+</div>
+
+<script>
+/**
+ * 1. Web Audio API 효과음 엔진
+ */
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.volume = 0.6;
+    }
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+    setVolume(val) {
+        this.volume = val / 100;
+    }
+    playChip() {
+        if (this.volume <= 0) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(2600, now + 0.04);
+        gain.gain.setValueAtTime(this.volume * 0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+    }
+    playCardSlide() {
+        if (this.volume <= 0) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.12;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.03));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1200, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(this.volume * 0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+    playWin(isBigWin = false) {
+        if (this.volume <= 0) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = isBigWin ? [523.25, 659.25, 783.99, 1046.50, 1318.51] : [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(this.volume * 0.4, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.35);
+        });
+    }
+    playLose() {
+        if (this.volume <= 0) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+        gain.gain.setValueAtTime(this.volume * 0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+    }
+    playButton() {
+        if (this.volume <= 0) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        gain.gain.setValueAtTime(this.volume * 0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    }
+}
+
+const sound = new SoundEngine();
+
+/**
+ * 1-2. 대용량 IndexedDB 영구 저장 + 무손실 SVG 경량화 공용 엔진
+ */
+
+ const customCardImgCache = {};
+const SYMBOL_TO_SUIT_ID = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
+const RANK_TO_NUM = { A: 1, J: 11, Q: 12, K: 13 };
+const SYMBOL_TO_SHORT_CODE = { '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C' }; // 👈 추가
+
+function getSharedSvgImgForCard(card) {
+    const suitId = SYMBOL_TO_SUIT_ID[card.suit];
+    const val = RANK_TO_NUM[card.rank] || parseInt(card.rank, 10);
+    const cacheKey = `${suitId}-${val}`; // 👈 수정
+
+    if (customCardImgCache[cacheKey]) { // 👈 추가
+        return customCardImgCache[cacheKey]; // 👈 추가
+    } // 👈 추가
+
+    // DB에 없으면 cards-svg 폴더에서 자동 로드 (예: AS.svg, 10H.svg) 👈 추가
+    const shortSuit = SYMBOL_TO_SHORT_CODE[card.suit]; // 👈 추가
+    const fileName = `${card.rank}${shortSuit}.svg`; // 👈 추가
+    const img = new Image(); // 👈 추가
+    img.src = `cards-svg/${fileName}`; // 👈 추가
+    customCardImgCache[cacheKey] = img; // 👈 추가
+    return img; // 👈 추가
+}
+
+/**
+ * 2. 게임 상태, 5초 베팅 타이머, 확장된 세로폭 동적 맞춤 데이터 정의
+ */
+const canvas = document.getElementById('baccaratCanvas');
+const canvasContainer = document.getElementById('canvasContainer');
+const ctx = canvas.getContext('2d');
+
+let balance = 5000;
+let lastWin = 0;
+let selectedChip = 10;
+let bets = { player: 0, tie: 0, banker: 0, pPair: 0, bPair: 0 };
+let lastBets = { player: 0, tie: 0, banker: 0, pPair: 0, bPair: 0 };
+
+let deck = [];
+let playerHand = [];
+let bankerHand = [];
+let gameState = 'BETTING';
+let statusHint = '베팅 시간(5초) 내에 베팅 구역을 클릭해 칩을 놓으세요';
+
+const BET_DURATION_MS = 5000;
+let betTimerStart = performance.now();
+let betTimerRunning = true;
+
+let banner = {
+    active: false,
+    title: '',
+    sub: '',
+    color: '#ffd700',
+    startTime: 0,
+    duration: 2500
+};
+
+let history = [];
+
+const LOGICAL_W = 1120;
+let LOGICAL_H = 1180;
+
+const betZones = [
+    { id: 'pPair',  lines: ['PLAYER', 'PAIR'], sub: 'X11',   x: 20,  y: 880, w: 222, h: 240, bg: 'rgba(25, 118, 210, 0.28)', border: '#64b5f6' },
+    { id: 'player', lines: ['PLAYER'],         sub: 'X1',    x: 252, y: 880, w: 204, h: 240, bg: 'rgba(25, 118, 210, 0.38)', border: '#42a5f5' },
+    { id: 'tie',    lines: ['TIE'],            sub: 'X8',    x: 466, y: 880, w: 188, h: 240, bg: 'rgba(56, 142, 60, 0.38)',  border: '#81c784' },
+    { id: 'banker', lines: ['BANKER'],         sub: 'X0.95', x: 664, y: 880, w: 204, h: 240, bg: 'rgba(211, 47, 47, 0.38)',  border: '#ef5350' },
+    { id: 'bPair',  lines: ['BANKER', 'PAIR'], sub: 'X11',   x: 878, y: 880, w: 222, h: 240, bg: 'rgba(211, 47, 47, 0.28)',  border: '#e57373' }
+];
+
+function syncCanvasResolution() {
+    const rect = canvasContainer.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const aspect = rect.height / rect.width;
+    LOGICAL_H = Math.max(920, Math.min(1650, Math.round(LOGICAL_W * aspect)));
+    
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(LOGICAL_W * dpr);
+    const targetH = Math.round(LOGICAL_H * dpr);
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bottomMargin = 48;
+    const zoneH = Math.max(220, Math.min(275, Math.round(LOGICAL_H * 0.21)));
+    const zoneY = LOGICAL_H - bottomMargin - zoneH;
+
+    for (let z of betZones) {
+        z.y = zoneY;
+        z.h = zoneH;
+    }
+}
+
+window.addEventListener('resize', syncCanvasResolution);
+
+function resetBetTimer() {
+    betTimerStart = performance.now();
+    betTimerRunning = true;
+}
+
+/**
+ * 3. 카드 덱 관리 (8덱 표준 카지노 슈)
+ */
+function initDeck() {
+    const suits = ['♠', '♥', '♦', '♣'];
+    const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    deck = [];
+    for (let d = 0; d < 8; d++) {
+        for (let s of suits) {
+            for (let r of ranks) {
+                let val = parseInt(r, 10);
+                if (r === 'A') val = 1;
+                else if (['10', 'J', 'Q', 'K'].includes(r)) val = 0;
+                deck.push({ suit: s, rank: r, value: val });
+            }
+        }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+}
+
+function drawOneCard(isHorizontal = false) {
+    if (deck.length < 20) initDeck();
+    const card = deck.pop();
+    card.horizontal = isHorizontal;
+    sound.playCardSlide();
+    return card;
+}
+
+function calcScore(hand) {
+    return hand.reduce((acc, c) => acc + c.value, 0) % 10;
+}
+
+/**
+ * 4. 보유 코인 액수 및 칩 등급순 겹침 렌더링
+ */
+function renderWalletChipStack(amount) {
+    const stage = document.getElementById('chipStackStage');
+    if (!stage) return;
+    stage.innerHTML = '';
+
+    if (amount <= 0) {
+        stage.innerHTML = '<span class="wallet-empty-msg">칩 없음</span>';
+        return;
+    }
+
+    const stackChips = [];
+
+    if (amount >= 1000) {
+        const kCount = Math.floor(amount / 1000);
+        const rem = amount % 1000;
+
+        const purpleCount = Math.min(10, Math.max(1, Math.ceil(kCount * 0.75)));
+        const orangeFromK = kCount > 1 ? Math.min(4, Math.floor(kCount / 2)) : 0;
+
+        if (rem % 100 >= 10) stackChips.push({ cls: 'chip-10', label: '10' });
+        const blackCount = Math.min(2, Math.floor((rem % 500) / 100));
+        for (let i = 0; i < blackCount; i++) stackChips.push({ cls: 'chip-100', label: '100' });
+
+        const totalOrange = Math.min(4, orangeFromK + Math.floor(rem / 500));
+        for (let i = 0; i < totalOrange; i++) stackChips.push({ cls: 'chip-500', label: '500' });
+
+        for (let i = 0; i < purpleCount; i++) stackChips.push({ cls: 'chip-1000', label: '1K' });
+    } else {
+        const c10 = Math.min(4, Math.floor((amount % 100) / 10));
+        const c100 = Math.min(4, Math.floor((amount % 500) / 100));
+        const c500 = Math.floor(amount / 500);
+
+        for (let i = 0; i < c10; i++) stackChips.push({ cls: 'chip-10', label: '10' });
+        for (let i = 0; i < c100; i++) stackChips.push({ cls: 'chip-100', label: '100' });
+        for (let i = 0; i < c500; i++) stackChips.push({ cls: 'chip-500', label: '500' });
+    }
+
+    const visibleChips = stackChips.slice(-15);
+    const total = visibleChips.length;
+    const maxSpreadX = 68;
+    const stepX = total > 1 ? Math.min(6.5, maxSpreadX / (total - 1)) : 0;
+    const startX = -((total - 1) * stepX) / 2;
+
+    visibleChips.forEach((chipInfo, idx) => {
+        const el = document.createElement('div');
+        el.className = `mini-stack-chip ${chipInfo.cls}`;
+        el.textContent = chipInfo.label;
+
+        const offsetX = startX + idx * stepX;
+        const offsetY = ((idx % 2 === 0) ? 1.5 : -1.5) - (idx * 0.25);
+        const rot = ((idx % 3) - 1) * 4;
+
+        el.style.transform = `translate(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px) rotate(${rot}deg)`;
+        el.style.zIndex = idx + 1;
+        stage.appendChild(el);
+    });
+}
+
+function getTotalBet() {
+    return bets.player + bets.tie + bets.banker + bets.pPair + bets.bPair;
+}
+
+function addCoins1000() {
+    balance += 1000;
+    sound.playWin(false);
+    statusHint = '💰 보유 코인 +1,000 충전 완료!';
+    updateUI();
+}
+
+function updateUI() {
+    const totalBet = getTotalBet();
+    document.getElementById('val-balance').textContent = `${balance.toLocaleString()}`;
+    renderWalletChipStack(balance);
+
+    const btnRebet = document.getElementById('btnRebet');
+    const btnDeal = document.getElementById('btnDeal');
+    const btnNew = document.getElementById('btnNew');
+
+    const isBetting = (gameState === 'BETTING');
+    btnNew.disabled = !isBetting;
+    btnDeal.disabled = !isBetting || totalBet === 0;
+
+    if (totalBet > 0) {
+        btnRebet.textContent = '베팅취소';
+        btnRebet.disabled = !isBetting;
+    } else {
+        btnRebet.textContent = '재베팅';
+        const lastTotal = lastBets.player + lastBets.tie + lastBets.banker + lastBets.pPair + lastBets.bPair;
+        btnRebet.disabled = !isBetting || lastTotal === 0 || balance < lastTotal;
+    }
+}
+
+document.querySelectorAll('.chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        sound.playButton();
+        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedChip = parseInt(btn.dataset.val, 10);
+    });
+});
+
+const volumeSlider = document.getElementById('volumeSlider');
+const volumeText = document.getElementById('volumeText');
+volumeSlider.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10);
+    sound.setVolume(val);
+    volumeText.textContent = `${val}%`;
+    document.getElementById('soundIcon').textContent = val === 0 ? '🔇' : (val < 40 ? '🔉' : '🔊');
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+    if (gameState !== 'BETTING') return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = LOGICAL_W / rect.width;
+    const scaleY = LOGICAL_H / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+
+    for (let zone of betZones) {
+        if (x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h) {
+            if (balance >= selectedChip) {
+                balance -= selectedChip;
+                bets[zone.id] += selectedChip;
+                sound.playChip();
+                statusHint = `${zone.lines.join(' ')} 구역에 ${selectedChip.toLocaleString()} 베팅됨 (총 베팅: ${getTotalBet().toLocaleString()})`;
+                updateUI();
+            } else {
+                statusHint = '보유코인이 부족합니다! 좌측 코인을 터치해 충전하세요.';
+            }
+            break;
+        }
+    }
+});
+
+function handleRebetOrClear() {
+    if (gameState !== 'BETTING') return;
+    sound.playButton();
+    const totalBet = getTotalBet();
+    if (totalBet > 0) {
+        balance += totalBet;
+        bets = { player: 0, tie: 0, banker: 0, pPair: 0, bPair: 0 };
+        statusHint = '현재 베팅이 모두 취소되었습니다.';
+    } else {
+        const lastTotal = lastBets.player + lastBets.tie + lastBets.banker + lastBets.pPair + lastBets.bPair;
+        if (lastTotal > 0 && balance >= lastTotal) {
+            balance -= lastTotal;
+            bets = { ...lastBets };
+            sound.playChip();
+            statusHint = `이전 라운드와 동일하게 재베팅되었습니다 (총 베팅: ${getTotalBet().toLocaleString()})`;
+        }
+    }
+    updateUI();
+}
+
+function newGame() {
+    if (gameState !== 'BETTING') return;
+    sound.playButton();
+    balance = 5000;
+    lastWin = 0;
+    bets = { player: 0, tie: 0, banker: 0, pPair: 0, bPair: 0 };
+    lastBets = { player: 0, tie: 0, banker: 0, pPair: 0, bPair: 0 };
+    playerHand = [];
+    bankerHand = [];
+    history = [];
+    banner.active = false;
+    initDeck();
+    resetBetTimer();
+    statusHint = '새 게임이 시작되었습니다. 5초 안에 베팅해 주세요!';
+    updateUI();
+}
+
+/**
+ * 5. 정통 바카라 카드 분배 및 3번째 카드 규칙 진행
+ */
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+async function dealCards(isAuto = false) {
+    if (gameState !== 'BETTING') return;
+
+    if (getTotalBet() === 0) {
+        if (isAuto) {
+            resetBetTimer();
+            statusHint = '베팅된 칩이 없어 대기 중입니다. 구역을 터치해 베팅하세요!';
+        }
+        return;
+    }
+
+    betTimerRunning = false;
+    gameState = 'DEALING';
+    lastBets = { ...bets };
+    playerHand = [];
+    bankerHand = [];
+    banner.active = false;
+    statusHint = isAuto ? '베팅 시간 종료! 자동으로 카드를 분배합니다...' : '카드를 분배하고 있습니다...';
+    updateUI();
+
+    await sleep(300);
+    playerHand.push(drawOneCard(false));
+    await sleep(350);
+    bankerHand.push(drawOneCard(false));
+    await sleep(350);
+    playerHand.push(drawOneCard(false));
+    await sleep(350);
+    bankerHand.push(drawOneCard(false));
+
+    let pScore = calcScore(playerHand);
+    let bScore = calcScore(bankerHand);
+
+    await sleep(500);
+
+    if (pScore >= 8 || bScore >= 8) {
+        statusHint = `내추럴(NATURAL ${Math.max(pScore, bScore)})! 추가 카드 없이 결과를 판정합니다.`;
+        await sleep(600);
+    } else {
+        let pThirdCard = null;
+        if (pScore <= 5) {
+            statusHint = `플레이어 합계 ${pScore}점 → 플레이어 3번째 카드 드로우`;
+            await sleep(550);
+            pThirdCard = drawOneCard(true);
+            playerHand.push(pThirdCard);
+            pScore = calcScore(playerHand);
+            await sleep(500);
+        } else {
+            statusHint = `플레이어 합계 ${pScore}점 → 플레이어 스탠드 (Stand)`;
+            await sleep(450);
+        }
+
+        let bankerDraws = false;
+        if (pThirdCard === null) {
+            if (bScore <= 5) bankerDraws = true;
+        } else {
+            const p3 = pThirdCard.value;
+            if (bScore <= 2) bankerDraws = true;
+            else if (bScore === 3 && p3 !== 8) bankerDraws = true;
+            else if (bScore === 4 && [2, 3, 4, 5, 6, 7].includes(p3)) bankerDraws = true;
+            else if (bScore === 5 && [4, 5, 6, 7].includes(p3)) bankerDraws = true;
+            else if (bScore === 6 && [6, 7].includes(p3)) bankerDraws = true;
+        }
+
+        if (bankerDraws) {
+            statusHint = `뱅커 합계 ${bScore}점 → 뱅커 3번째 카드 드로우`;
+            await sleep(550);
+            bankerHand.push(drawOneCard(true));
+            bScore = calcScore(bankerHand);
+            await sleep(500);
+        } else {
+            statusHint = `뱅커 합계 ${bScore}점 → 뱅커 스탠드 (Stand)`;
+            await sleep(400);
+        }
+    }
+
+    settleRound(pScore, bScore);
+}
+
+function settleRound(pScore, bScore) {
+    let winTotal = 0;
+    let winner = '';
+    let bannerTitle = '';
+    let bannerColor = '#ffd700';
+
+    const isPPair = playerHand[0].rank === playerHand[1].rank;
+    const isBPair = bankerHand[0].rank === bankerHand[1].rank;
+
+    if (isPPair && bets.pPair > 0) winTotal += bets.pPair * 12;
+    if (isBPair && bets.bPair > 0) winTotal += bets.bPair * 12;
+
+    if (pScore > bScore) {
+        winner = 'P';
+        bannerTitle = `PLAYER WIN! (${pScore} vs ${bScore})`;
+        bannerColor = '#4fc3f7';
+        if (bets.player > 0) winTotal += bets.player * 2;
+    } else if (bScore > pScore) {
+        winner = 'B';
+        bannerTitle = `BANKER WIN! (${bScore} vs ${pScore})`;
+        bannerColor = '#ff8a80';
+        if (bets.banker > 0) winTotal += Math.round(bets.banker * 1.95);
+    } else {
+        winner = 'T';
+        bannerTitle = `TIE GAME! (${pScore} vs ${bScore})`;
+        bannerColor = '#81c784';
+        if (bets.tie > 0) winTotal += bets.tie * 9;
+        winTotal += bets.player + bets.banker;
+    }
+
+    balance += winTotal;
+    lastWin = winTotal;
+
+    const netProfit = winTotal - getTotalBet();
+    let bannerSub = '';
+    if (winTotal > 0) {
+        bannerSub = `총 지급액: +${winTotal.toLocaleString()} 코인`;
+        sound.playWin(netProfit > 0);
+    } else {
+        bannerSub = '다음 라운드에 도전하세요!';
+        sound.playLose();
+    }
+
+    banner = {
+        active: true,
+        title: bannerTitle,
+        sub: bannerSub,
+        color: bannerColor,
+        startTime: performance.now(),
+        duration: 2400
+    };
+
+    history.push({ winner, pPair: isPPair, bPair: isBPair });
+
+    bets = { player: 0, tie: 0, banker: 0, pPair: 0, bPair: 0 };
+    gameState = 'BETTING';
+    resetBetTimer();
+    statusHint = '다음 라운드 시작! 5초 안에 베팅하세요.';
+    updateUI();
+}
+
+/**
+ * 6. 통계 및 통합 메뉴 모달 제어
+ */
+function updateStatsModal() {
+    const total = history.length;
+    const pCount = history.filter(h => h.winner === 'P').length;
+    const bCount = history.filter(h => h.winner === 'B').length;
+    const tCount = history.filter(h => h.winner === 'T').length;
+    const ppCount = history.filter(h => h.pPair).length;
+    const bpCount = history.filter(h => h.bPair).length;
+
+    const pct = (n) => total === 0 ? '0.0%' : ((n / total) * 100).toFixed(1) + '%';
+
+    document.getElementById('statsBody').innerHTML = `
+        <tr><td style="color:#4fc3f7; font-weight:bold;">PLAYER 승</td><td>${pCount}회</td><td>${pct(pCount)}</td></tr>
+        <tr><td style="color:#ff8a80; font-weight:bold;">BANKER 승</td><td>${bCount}회</td><td>${pct(bCount)}</td></tr>
+        <tr><td style="color:#81c784; font-weight:bold;">TIE (무승부)</td><td>${tCount}회</td><td>${pct(tCount)}</td></tr>
+        <tr><td style="color:#ffd54f;">PLAYER PAIR</td><td>${ppCount}회</td><td>${pct(ppCount)}</td></tr>
+        <tr><td style="color:#ffd54f;">BANKER PAIR</td><td>${bpCount}회</td><td>${pct(bpCount)}</td></tr>
+    `;
+    document.getElementById('statsTotalHands').textContent = `총 진행 라운드: ${total}판`;
+}
+
+function openModal(id) {
+    sound.playButton();
+    if (id === 'statsModal') updateStatsModal();
+    document.getElementById(id).style.display = 'flex';
+}
+function closeModal(id) {
+    sound.playButton();
+    document.getElementById(id).style.display = 'none';
+}
+function closeModalOnBg(e, id) {
+    if (e.target.id === id) closeModal(id);
+}
+function switchModal(fromId, toId) {
+    document.getElementById(fromId).style.display = 'none';
+    openModal(toId);
+}
+
+/**
+ * 7. 고해상도 트럼프 카드 렌더링 (외부 고화질 SVG 우선 + 내장 벡터 폴백)
+ */
+const SUIT_PATHS = {
+    '♠': new Path2D('M50,5 C32,24 8,44 8,63 C8,76 19,83 31,83 C39,83 45,79 48,74 C47,84 41,92 30,95 L70,95 C59,92 53,84 52,74 C55,79 61,83 69,83 C81,83 92,76 92,63 C92,44 68,24 50,5 Z'),
+    '♥': new Path2D('M50,93 C50,93 8,65 8,36 C8,19 21,9 35,9 C43,9 48,14 50,21 C52,14 57,9 65,9 C79,9 92,19 92,36 C92,65 50,93 50,93 Z'),
+    '♦': new Path2D('M50,4 C63,25 76,38 94,50 C76,62 63,75 50,96 C37,75 24,62 6,50 C24,38 37,25 50,4 Z'),
+    '♣': new Path2D('M50,8 C37,8 28,17 28,29 C28,35 31,40 35,44 C32,42 28,41 24,41 C13,41 5,50 5,61 C5,72 13,81 24,81 C34,81 42,75 46,67 C45,79 40,89 30,94 L70,94 C60,89 55,79 54,67 C58,75 66,81 76,81 C87,81 95,72 95,61 C95,50 87,41 76,41 C72,41 68,42 65,44 C69,40 72,35 72,29 C72,17 63,8 50,8 Z')
+};
+
+const PIP_LAYOUTS = {
+    'A':  [{ x: 0, y: 0, inv: false }],
+    '2':  [{ x: 0, y: -0.68, inv: false }, { x: 0, y: 0.68, inv: true }],
+    '3':  [{ x: 0, y: -0.68, inv: false }, { x: 0, y: 0, inv: false }, { x: 0, y: 0.68, inv: true }],
+    '4':  [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ],
+    '5':  [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: 0,     y: 0,     inv: false },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ],
+    '6':  [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: -0.70, y: 0,     inv: false }, { x: 0.70, y: 0,     inv: false },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ],
+    '7':  [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: 0,     y: -0.34, inv: false },
+        { x: -0.70, y: 0,     inv: false }, { x: 0.70, y: 0,     inv: false },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ],
+    '8':  [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: 0,     y: -0.34, inv: false },
+        { x: -0.70, y: 0,     inv: false }, { x: 0.70, y: 0,     inv: false },
+        { x: 0,     y: 0.34,  inv: true  },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ],
+    '9':  [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: -0.70, y: -0.23, inv: false }, { x: 0.70, y: -0.23, inv: false },
+        { x: 0,     y: 0,     inv: false },
+        { x: -0.70, y: 0.23,  inv: true  }, { x: 0.70, y: 0.23,  inv: true  },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ],
+    '10': [
+        { x: -0.70, y: -0.68, inv: false }, { x: 0.70, y: -0.68, inv: false },
+        { x: 0,     y: -0.45, inv: false },
+        { x: -0.70, y: -0.23, inv: false }, { x: 0.70, y: -0.23, inv: false },
+        { x: -0.70, y: 0.23,  inv: true  }, { x: 0.70, y: 0.23,  inv: true  },
+        { x: 0,     y: 0.45,  inv: true  },
+        { x: -0.70, y: 0.68,  inv: true  }, { x: 0.70, y: 0.68,  inv: true  }
+    ]
+};
+
+function drawPip(ctx, suit, x, y, size, inverted = false) {
+    const path = SUIT_PATHS[suit];
+    if (!path) return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (inverted) ctx.rotate(Math.PI);
+    const scale = size / 100;
+    ctx.scale(scale, scale);
+    ctx.translate(-50, -50);
+    ctx.fill(path);
+    ctx.restore();
+}
+
+function drawCourtIllustration(ctx, card, w, h) {
+    const isRed = (card.suit === '♥' || card.suit === '♦');
+    const suitColor = isRed ? '#d61c1c' : '#141414';
+    const red = '#d61c1c';
+    const gold = '#f4c414';
+    const black = '#141414';
+    const skin = '#ffffff';
+
+    const frameX = -w / 2 + 44;
+    const frameY = -h / 2 + 23;
+    const frameW = w - 88;
+    const frameH = h - 46;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(frameX, frameY, frameW, frameH);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.clip();
+
+    ctx.translate(frameX, frameY);
+    ctx.scale(frameW / 100, frameH / 144);
+
+    for (let half = 0; half < 2; half++) {
+        ctx.save();
+        if (half === 1) {
+            ctx.translate(50, 72);
+            ctx.rotate(Math.PI);
+            ctx.translate(-50, -72);
+        }
+
+        ctx.save();
+        ctx.translate(17, 19.5);
+        ctx.scale(0.30, 0.30);
+        ctx.translate(-50, -50);
+        ctx.fillStyle = suitColor;
+        ctx.fill(SUIT_PATHS[card.suit]);
+        ctx.restore();
+
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        if (card.rank === 'K') {
+            ctx.fillStyle = gold;
+            ctx.strokeStyle = black;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(27, 0); ctx.lineTo(34, 13); ctx.lineTo(78, 13); ctx.lineTo(85, 0);
+            ctx.lineTo(71, 6); ctx.lineTo(64, 0); ctx.lineTo(56, 6); ctx.lineTo(48, 0); ctx.lineTo(41, 6);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red;
+            ctx.beginPath();
+            ctx.moveTo(33, 13); ctx.quadraticCurveTo(44, 3, 56, 13); ctx.quadraticCurveTo(68, 3, 79, 13);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath(); ctx.moveTo(34, 13); ctx.lineTo(78, 13);
+            ctx.lineWidth = 2.5; ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(36, 14); ctx.lineTo(30, 36);
+            ctx.bezierCurveTo(25, 36, 24, 43, 30, 44);
+            ctx.bezierCurveTo(35, 45, 38, 41, 37, 37);
+            ctx.lineTo(42, 14); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(35, 15); ctx.lineTo(31, 37); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(38, 15); ctx.lineTo(34, 37); ctx.stroke();
+
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(75, 14); ctx.lineTo(81, 36);
+            ctx.bezierCurveTo(85, 36, 86, 43, 80, 44);
+            ctx.bezierCurveTo(76, 45, 73, 41, 74, 37);
+            ctx.lineTo(70, 14); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(74, 15); ctx.lineTo(78, 37); ctx.stroke();
+
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(41, 14); ctx.lineTo(72, 14); ctx.lineTo(73, 34);
+            ctx.quadraticCurveTo(63, 44, 47, 41); ctx.lineTo(41, 34); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(51, 22, 3.5, 1.8, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = black;
+            ctx.beginPath(); ctx.arc(51.5, 22, 1.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.beginPath(); ctx.ellipse(66, 22, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(66.5, 22, 1.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(46, 18.5); ctx.quadraticCurveTo(51, 17, 55, 18.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(62, 18.5); ctx.quadraticCurveTo(66, 17, 71, 18.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(60, 21); ctx.lineTo(63, 29); ctx.lineTo(58, 30); ctx.stroke();
+
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(53, 33); ctx.quadraticCurveTo(58, 31, 61, 33); ctx.quadraticCurveTo(64, 31, 69, 33); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(44, 37); ctx.bezierCurveTo(40, 39, 42, 45, 48, 44);
+            ctx.lineTo(72, 44); ctx.bezierCurveTo(77, 44, 78, 39, 74, 37);
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(2, 48); ctx.quadraticCurveTo(22, 41, 44, 44); ctx.lineTo(68, 44);
+            ctx.quadraticCurveTo(88, 41, 98, 48); ctx.lineTo(98, 72); ctx.lineTo(2, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = black; ctx.strokeStyle = gold; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(16, 44); ctx.lineTo(84, 44); ctx.lineTo(88, 72); ctx.lineTo(12, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = gold; ctx.strokeStyle = black; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(31, 45); ctx.lineTo(69, 45); ctx.lineTo(62, 72); ctx.lineTo(38, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(50, 51); ctx.lineTo(64, 72); ctx.lineTo(36, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(50, 61); ctx.lineTo(58, 72); ctx.lineTo(42, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(50, 70, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.strokeStyle = gold; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(32, 48, 20, Math.PI * 0.5, Math.PI); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.strokeStyle = black; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(86, 10); ctx.lineTo(91, 17); ctx.lineTo(91, 59); ctx.lineTo(81, 59); ctx.lineTo(81, 17); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.strokeStyle = gold; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(86, 16); ctx.lineTo(86, 58); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.strokeStyle = black; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.roundRect(78, 59, 16, 3.5, 1.5); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(81, 62.5, 10, 8, 2); ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(81, 65); ctx.lineTo(91, 65); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(81, 68); ctx.lineTo(91, 68); ctx.stroke();
+
+            ctx.fillStyle = gold; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(86, 72.5, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        } else if (card.rank === 'Q') {
+            ctx.fillStyle = gold; ctx.strokeStyle = black; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(34, 0); ctx.lineTo(39, 13); ctx.lineTo(55, 13); ctx.lineTo(50, 0); ctx.lineTo(44, 6); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(46, 0); ctx.lineTo(24, 33); ctx.lineTo(32, 35); ctx.lineTo(54, 0); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(54, 0); ctx.lineTo(32, 35); ctx.lineTo(37, 37); ctx.lineTo(58, 0); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(54, 4); ctx.lineTo(76, 4); ctx.lineTo(78, 24);
+            ctx.quadraticCurveTo(71, 36, 58, 34); ctx.lineTo(52, 24); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(76, 5); ctx.quadraticCurveTo(85, 18, 81, 36); ctx.lineTo(74, 34);
+            ctx.quadraticCurveTo(78, 20, 75, 8); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(61, 14, 3.2, 1.7, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = black;
+            ctx.beginPath(); ctx.arc(61.5, 14, 1.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.beginPath(); ctx.ellipse(72, 14, 2.8, 1.7, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(72.5, 14, 1.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(57, 10.5); ctx.quadraticCurveTo(61, 9, 64.5, 10.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(69, 10.5); ctx.quadraticCurveTo(72, 9, 75.5, 10.5); ctx.stroke();
+
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(67, 13); ctx.lineTo(70, 21); ctx.lineTo(66, 22); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(63, 26); ctx.quadraticCurveTo(66, 25, 68, 26); ctx.quadraticCurveTo(70, 25, 72, 26); ctx.stroke();
+
+            ctx.fillStyle = black; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(8, 46); ctx.lineTo(35, 34); ctx.lineTo(82, 36); ctx.lineTo(98, 48);
+            ctx.lineTo(98, 72); ctx.lineTo(2, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(2, 48); ctx.lineTo(26, 38); ctx.lineTo(36, 52); ctx.lineTo(8, 72); ctx.lineTo(2, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = gold; ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(36, 35); ctx.lineTo(76, 35); ctx.lineTo(72, 42); ctx.lineTo(33, 42); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.moveTo(33, 42); ctx.lineTo(41, 42); ctx.lineTo(63, 66); ctx.lineTo(56, 68); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(75, 42); ctx.lineTo(68, 42); ctx.lineTo(56, 66); ctx.lineTo(63, 68); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = black; ctx.strokeStyle = gold;
+            ctx.beginPath(); ctx.roundRect(52, 63, 14, 8, 2); ctx.fill(); ctx.stroke();
+
+            ctx.strokeStyle = black; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(14, 45); ctx.lineTo(23, 62); ctx.stroke();
+
+            ctx.fillStyle = gold; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(13, 41, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(13, 37); ctx.lineTo(17, 41); ctx.lineTo(13, 45); ctx.lineTo(9, 41); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(12, 56); ctx.quadraticCurveTo(22, 52, 26, 60); ctx.lineTo(20, 66);
+            ctx.quadraticCurveTo(12, 64, 12, 56); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = gold;
+            ctx.beginPath();
+            ctx.moveTo(24, 52); ctx.quadraticCurveTo(36, 48, 40, 62); ctx.lineTo(24, 72); ctx.lineTo(16, 66); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath(); ctx.roundRect(88, 14, 6, 58, 3); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(91, 4); ctx.lineTo(86, 15); ctx.lineTo(96, 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        } else {
+            ctx.fillStyle = red; ctx.strokeStyle = black; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(33, 0); ctx.lineTo(76, 0); ctx.lineTo(71, 10); ctx.lineTo(38, 10); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = gold; ctx.lineWidth = 1.3;
+            ctx.fillRect(37, 10, 35, 3.5);
+            ctx.strokeRect(37, 10, 35, 3.5);
+
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(38, 13.5); ctx.lineTo(31, 32);
+            ctx.bezierCurveTo(26, 32, 25, 39, 31, 40);
+            ctx.bezierCurveTo(35, 41, 39, 38, 39, 34);
+            ctx.lineTo(48, 13.5); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(37, 14); ctx.lineTo(33, 33); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(41, 14); ctx.lineTo(37, 33); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(45, 14); ctx.lineTo(41, 33); ctx.stroke();
+
+            ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.arc(43, 34, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(48, 13.5); ctx.lineTo(71, 13.5); ctx.lineTo(72, 19); ctx.lineTo(77, 26);
+            ctx.lineTo(72, 28); ctx.lineTo(72, 33); ctx.quadraticCurveTo(65, 40, 50, 38); ctx.lineTo(46, 32); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(63, 19, 3, 1.6, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = black;
+            ctx.beginPath(); ctx.arc(64, 19, 1.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(59, 16); ctx.quadraticCurveTo(63, 14.5, 68, 16); ctx.stroke();
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(65, 28); ctx.quadraticCurveTo(69, 27, 72, 29); ctx.stroke();
+
+            ctx.fillStyle = black;
+            ctx.beginPath();
+            ctx.moveTo(4, 46); ctx.quadraticCurveTo(24, 38, 50, 39); ctx.quadraticCurveTo(76, 38, 96, 46);
+            ctx.lineTo(96, 72); ctx.lineTo(4, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red; ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(18, 41); ctx.lineTo(78, 41); ctx.lineTo(82, 50); ctx.lineTo(14, 50); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = gold;
+            ctx.beginPath();
+            ctx.moveTo(36, 39); ctx.lineTo(44, 39); ctx.lineTo(76, 72); ctx.lineTo(67, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(10, 48); ctx.lineTo(20, 44); ctx.lineTo(38, 72); ctx.lineTo(26, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = red;
+            ctx.beginPath();
+            ctx.moveTo(88, 46); ctx.lineTo(96, 52); ctx.lineTo(84, 72); ctx.lineTo(74, 72); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.moveTo(35, 54); ctx.lineTo(55, 54); ctx.lineTo(55, 61);
+            ctx.quadraticCurveTo(52, 64, 50, 61); ctx.quadraticCurveTo(47, 64, 45, 61);
+            ctx.quadraticCurveTo(42, 64, 40, 61); ctx.quadraticCurveTo(37, 64, 35, 61); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = gold; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.roundRect(86, 6, 7, 34, 3.5); ctx.fill(); ctx.stroke();
+
+            ctx.lineWidth = 1.3;
+            for (let y = 12; y <= 30; y += 6) {
+                ctx.beginPath(); ctx.moveTo(86, y); ctx.lineTo(93, y + 4); ctx.stroke();
+            }
+
+            ctx.fillStyle = skin; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(80, 41); ctx.quadraticCurveTo(84, 33, 93, 35); ctx.quadraticCurveTo(96, 40, 92, 45);
+            ctx.lineTo(82, 45); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+function drawPlayingCard(ctx, card, centerX, centerY) {
+    const w = 216;
+    const h = 310;
+    const isRed = (card.suit === '♥' || card.suit === '♦');
+
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    if (card.horizontal) {
+        ctx.rotate(Math.PI / 2);
+    }
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    ctx.shadowBlur = 15;
+    ctx.shadowOffsetX = 4;
+    ctx.shadowOffsetY = 7;
+
+    const customImg = getSharedSvgImgForCard(card);
+    if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 16);
+        ctx.clip();
+        ctx.drawImage(customImg, -w / 2, -h / 2, w, h);
+        ctx.restore();
+
+        ctx.strokeStyle = '#9e9e9e';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 16);
+        ctx.stroke();
+
+        ctx.restore();
+        return;
+    }
+
+    const cardGrad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+    cardGrad.addColorStop(0, '#ffffff');
+    cardGrad.addColorStop(1, '#fcfbf7');
+    ctx.fillStyle = cardGrad;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 16);
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = '#b5b5b5';
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+
+    ctx.fillStyle = isRed ? '#d61c1c' : '#141414';
+
+    const drawCornerIndex = () => {
+        ctx.save();
+        ctx.translate(-w / 2 + 23, -h / 2 + 10);
+        if (card.rank === '10') {
+            ctx.scale(0.76, 1.0);
+        }
+        ctx.font = '700 40px "Georgia", "Times New Roman", "Palatino Linotype", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(card.rank, 0, 0);
+        ctx.restore();
+
+        drawPip(ctx, card.suit, -w / 2 + 23, -h / 2 + 62, 25, false);
+    };
+
+    drawCornerIndex();
+
+    ctx.save();
+    ctx.rotate(Math.PI);
+    drawCornerIndex();
+    ctx.restore();
+
+    if (['K', 'Q', 'J'].includes(card.rank)) {
+        drawCourtIllustration(ctx, card, w, h);
+    } else {
+        const pips = PIP_LAYOUTS[card.rank] || [];
+        const areaW = w - 86;
+        const areaH = h - 50;
+        const pipSize = card.rank === 'A' ? 110 : 55;
+
+        for (let p of pips) {
+            const px = p.x * (areaW / 2);
+            const py = p.y * (areaH / 2);
+            drawPip(ctx, card.suit, px, py, pipSize, p.inv);
+        }
+    }
+
+    ctx.restore();
+}
+
+/**
+ * 8. 캔버스 메인 렌더링 루프 (배경 투명 처리로 전체 녹색 펠트 바탕과 완벽 일체화)
+ */
+function drawChipOnTable(ctx, amount, x, y) {
+    if (amount <= 0) return;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 4;
+
+    let color = '#1e88e5';
+    if (amount >= 1000) color = '#8e24aa';
+    else if (amount >= 500) color = '#f4511e';
+    else if (amount >= 100) color = '#212121';
+
+    ctx.beginPath();
+    ctx.arc(x, y, 29, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 23, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 24px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = amount >= 1000 ? (amount / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : amount;
+    ctx.fillText(label, x, y + 1);
+    ctx.restore();
+}
+
+function renderCanvas(now) {
+    syncCanvasResolution();
+    const W = LOGICAL_W;
+    const H = LOGICAL_H;
+
+    // 캔버스 배경을 투명하게 비워 body의 은은한 녹색 펠트 그라데이션이 끊김 없이 전체를 채우도록 함
+    ctx.clearRect(0, 0, W, H);
+
+    // 5초 베팅 타이머 슬라이드
+    const barX = 20;
+    const barY = 12;
+    const barW = W - 40;
+    const barH = 66;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 18, 11, 0.72)';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    if (gameState === 'BETTING' && betTimerRunning) {
+        const elapsed = now - betTimerStart;
+        const remaining = Math.max(0, BET_DURATION_MS - elapsed);
+        const ratio = remaining / BET_DURATION_MS;
+
+        if (ratio > 0) {
+            const fillW = Math.max(4, (barW - 6) * ratio);
+            const barGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+            if (ratio > 0.4) {
+                barGrad.addColorStop(0, '#ffd700');
+                barGrad.addColorStop(1, '#4caf50');
+            } else {
+                barGrad.addColorStop(0, '#ff5252');
+                barGrad.addColorStop(1, '#ff9800');
+            }
+            ctx.fillStyle = barGrad;
+            ctx.fillRect(barX + 3, barY + 3, fillW, barH - 6);
+        }
+
+        const secText = (remaining / 1000).toFixed(1) + '초';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 34px Malgun Gothic';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.92)';
+        ctx.shadowBlur = 5;
+        ctx.fillText(`베팅시간 : ${secText}`, W / 2, barY + barH / 2 + 1);
+        ctx.shadowColor = 'transparent';
+
+        if (remaining <= 0) {
+            betTimerRunning = false;
+            dealCards(true);
+        }
+    } else {
+        ctx.fillStyle = '#a3c2b1';
+        ctx.font = '900 30px Malgun Gothic';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('카드 분배 및 결과 판정 중...', W / 2, barY + barH / 2 + 1);
+    }
+    ctx.restore();
+
+    const firstZone = betZones[0];
+    const playerFontSize = 46;
+    const headerTopY = barY + barH + playerFontSize;
+    const headerBaselineY = headerTopY + playerFontSize - 6;
+    const payoutTextY = firstZone.y - 18;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H * 0.48, 520, H * 0.36, 0, 0, Math.PI);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.18)';
+    ctx.font = 'bold 25px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('BACCARAT PAYS X1 • BANKER PAYS X0.95 • TIE PAYS X8', W / 2, payoutTextY);
+    ctx.restore();
+
+    const pScoreText = playerHand.length > 0 ? calcScore(playerHand) : '-';
+    const bScoreText = bankerHand.length > 0 ? calcScore(bankerHand) : '-';
+
+    ctx.fillStyle = '#4fc3f7';
+    ctx.font = `900 ${playerFontSize}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.fillText('PLAYER', 250, headerBaselineY);
+
+    ctx.beginPath();
+    ctx.arc(395, headerBaselineY - 15, 33, 0, Math.PI * 2);
+    ctx.fillStyle = '#0d47a1';
+    ctx.fill();
+    ctx.strokeStyle = '#64b5f6';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px Arial';
+    ctx.fillText(pScoreText, 395, headerBaselineY - 2);
+
+    ctx.fillStyle = '#ff8a80';
+    ctx.font = `900 ${playerFontSize}px Arial`;
+    ctx.fillText('BANKER', 870, headerBaselineY);
+
+    ctx.beginPath();
+    ctx.arc(725, headerBaselineY - 15, 33, 0, Math.PI * 2);
+    ctx.fillStyle = '#b71c1c';
+    ctx.fill();
+    ctx.strokeStyle = '#ef5350';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px Arial';
+    ctx.fillText(bScoreText, 725, headerBaselineY - 2);
+
+    // 카드 3장 전체 바운딩 박스가 확장된 카드 영역의 세로 중앙에 오도록 정렬
+    const areaTop = headerBaselineY + 20;
+    const areaBottom = payoutTextY - 30;
+    const areaCenterY = (areaTop + areaBottom) / 2;
+    const availableH = areaBottom - areaTop;
+    const cardOverlapOffset = Math.min(285, Math.max(205, availableH - 263));
+    const baseCardsY = areaCenterY + cardOverlapOffset / 2 - 23.5;
+    const thirdCardY = baseCardsY - cardOverlapOffset;
+
+    playerHand.forEach((card, idx) => {
+        if (idx === 0) drawPlayingCard(ctx, card, 175, baseCardsY);
+        else if (idx === 1) drawPlayingCard(ctx, card, 405, baseCardsY);
+        else if (idx === 2) drawPlayingCard(ctx, card, 290, thirdCardY);
+    });
+
+    bankerHand.forEach((card, idx) => {
+        if (idx === 0) drawPlayingCard(ctx, card, 715, baseCardsY);
+        else if (idx === 1) drawPlayingCard(ctx, card, 945, baseCardsY);
+        else if (idx === 2) drawPlayingCard(ctx, card, 830, thirdCardY);
+    });
+
+    for (let zone of betZones) {
+        ctx.save();
+        ctx.fillStyle = zone.bg;
+        ctx.beginPath();
+        ctx.roundRect(zone.x, zone.y, zone.w, zone.h, 14);
+        ctx.fill();
+
+        ctx.strokeStyle = bets[zone.id] > 0 ? '#ffd700' : zone.border;
+        ctx.lineWidth = bets[zone.id] > 0 ? 4 : 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+
+        if (zone.lines.length === 2) {
+            ctx.font = '900 38px Arial';
+            ctx.fillText(zone.lines[0], zone.x + zone.w / 2, zone.y + 46);
+            ctx.fillText(zone.lines[1], zone.x + zone.w / 2, zone.y + 84);
+
+            ctx.fillStyle = '#ffd54f';
+            ctx.font = '900 36px Arial';
+            ctx.fillText(zone.sub, zone.x + zone.w / 2, zone.y + 128);
+        } else {
+            ctx.font = '900 38px Arial';
+            ctx.fillText(zone.lines[0], zone.x + zone.w / 2, zone.y + 62);
+
+            ctx.fillStyle = '#ffd54f';
+            ctx.font = '900 36px Arial';
+            ctx.fillText(zone.sub, zone.x + zone.w / 2, zone.y + 118);
+        }
+
+        if (bets[zone.id] > 0) {
+            drawChipOnTable(ctx, bets[zone.id], zone.x + zone.w / 2, zone.y + zone.h - 40);
+        }
+        ctx.restore();
+    }
+
+    ctx.fillStyle = '#e0f2f1';
+    ctx.font = 'bold 22px Malgun Gothic';
+    ctx.textAlign = 'center';
+    ctx.fillText(statusHint, W / 2, H - 16);
+
+    if (banner.active) {
+        const elapsed = now - banner.startTime;
+        if (elapsed >= banner.duration) {
+            banner.active = false;
+        } else {
+            const fadeStart = 1600;
+            let alpha = 1;
+            if (elapsed > fadeStart) {
+                alpha = 1 - (elapsed - fadeStart) / (banner.duration - fadeStart);
+            }
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+
+            const bw = 620;
+            const bh = 130;
+            const bx = (W - bw) / 2;
+            const by = (areaTop + areaBottom) / 2 - bh / 2;
+
+            ctx.fillStyle = 'rgba(10, 20, 15, 0.93)';
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, bh, 18);
+            ctx.fill();
+
+            ctx.strokeStyle = banner.color;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.fillStyle = banner.color;
+            ctx.font = '900 38px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(banner.title, W / 2, by + 56);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 23px Malgun Gothic';
+            ctx.fillText(banner.sub, W / 2, by + 98);
+
+            ctx.restore();
+        }
+    }
+
+    requestAnimationFrame(renderCanvas);
+}
+
+initDeck();
+resetBetTimer();
+updateUI();
+syncCanvasResolution();
+requestAnimationFrame(renderCanvas);
+</script>
+</body>
+</html>
