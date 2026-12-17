@@ -57,6 +57,12 @@ let gameState = "START",
   lastBossLevel = 0,
   lastKingBossLevel = 0;
 
+// ⚔️ 5레벨 단위 특별 스테이지(6대 보스전) 상태 변수
+let specialStageActive = false;
+let specialArenaX = 0;
+let specialArenaY = 0;
+const SPECIAL_ARENA_RADIUS = 620;
+
 const camera = { x: 0, y: 0, initialized: false };
 
 const GEM_TIERS = [
@@ -304,7 +310,7 @@ let player = {},
   afterimages = [],
   enemySpawnTimer = 0,
   batSwarmTimer = 18;
-  sandGolemTimer = 20;
+sandGolemTimer = 20;
 
 let blackholes = []; // ◀ 추가
 let orbitalBeams = []; // ◀ 오비탈 빔 연출 이펙트 배열
@@ -491,6 +497,7 @@ function initGame() {
   hitstopTimer = 0;
 
   ((lastBossLevel = 0), (lastKingBossLevel = 0));
+  specialStageActive = false; // 👈 추가
   updateHUD();
 }
 function triggerDash() {
@@ -837,16 +844,33 @@ function update(dt) {
   }
   // 매 레벨업마다(2레벨부터) 킹왕짱 슬라임 1마리 출현
 
+  // ⚔️ 5레벨 단위 특별 스테이지(6대 보스 동시 출현) 및 일반 레벨업 순환 보스
   if (
     player.level >= 5 &&
     lastKingBossLevel !== player.level &&
-    !enemies.some((e) => e.isKingBoss)
+    !specialStageActive &&
+    !enemies.some((e) => e.isKingBoss || e.isSpecialStageBoss)
   ) {
     lastKingBossLevel = player.level;
-
     const mod = player.level % 5;
+
     if (mod === 0) {
-      spawnEnemy(false, false, true, false, false, false); // 5, 10, 15... 레벨: 호박 마왕
+      // 5, 10, 15, 20... 레벨: 특별 스테이지 진입!
+      specialStageActive = true;
+      specialArenaX = player.x;
+      specialArenaY = player.y;
+
+      // 기존 일반 잡몹 및 투사체 정리 (보스만 남김)
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (!enemies[i].isBoss) {
+          spawnParticles(enemies[i].x, enemies[i].y, "#94a3b8", 5);
+          enemies.splice(i, 1);
+        }
+      }
+      enemyBullets.length = 0;
+
+      spawnSpecialStageBosses(specialArenaX, specialArenaY);
+      playSFX("boss");
     } else if (mod === 1) {
       spawnEnemy(false, true, false, false, false, false); // 6, 11, 16... 레벨: 킹왕짱 슬라임
     } else if (mod === 2) {
@@ -857,6 +881,7 @@ function update(dt) {
       spawnEnemy(false, false, false, false, false, true); // 9, 14, 19... 레벨: 청도깨비 대왕
     }
   }
+
   const nearest = getNearestEnemy();
   if (nearest) {
     let diff =
@@ -1077,21 +1102,52 @@ function update(dt) {
     }
   }
 
-  if ((enemySpawnTimer -= dt) <= 0) {
-    let spawned = 1;
-    if (enemies.length < 200) spawned = spawnEnemy(false) || 1;
-    enemySpawnTimer = Math.max(0.16, 0.9 - elapsedTime * 0.01) * spawned;
+  // ⚔️ 특별 스테이지 진행 중: 결계 이동 제한 + 일반 몹 스폰 정지 + 전멸 체크
+  if (specialStageActive) {
+    // 플레이어가 결투장 결계(620px) 밖으로 나가지 못하게 안쪽으로 제한
+    const arenaDx = player.x - specialArenaX;
+    const arenaDy = player.y - specialArenaY;
+    const arenaDist = Math.hypot(arenaDx, arenaDy);
+    const maxPlayerDist = SPECIAL_ARENA_RADIUS - player.radius;
+    if (arenaDist > maxPlayerDist && arenaDist > 0) {
+      player.x = specialArenaX + (arenaDx / arenaDist) * maxPlayerDist;
+      player.y = specialArenaY + (arenaDy / arenaDist) * maxPlayerDist;
+    }
+
+    // 6대 보스가 모두 처치되었는지 확인 -> 클리어 시 일반 스테이지 복귀!
+    const aliveSpecialBosses = enemies.filter((e) => e.isSpecialStageBoss && e.hp > 0);
+    if (aliveSpecialBosses.length === 0) {
+      specialStageActive = false;
+      enemySpawnTimer = 1.0;
+      playSFX("levelup");
+      spawnFloatingText(
+        player.x,
+        player.y - 60,
+        "🎉 SPECIAL STAGE CLEAR! 일반 스테이지 복귀! 🎉",
+        "#4ade80",
+        true,
+      );
+      screenShake = 14;
+    }
+  } else {
+    // 일반 스테이지에서만 일반 몬스터 / 박쥐 / 모래골렘 스폰
+    if ((enemySpawnTimer -= dt) <= 0) {
+      let spawned = 1;
+      if (enemies.length < 200) spawned = spawnEnemy(false) || 1;
+      enemySpawnTimer = Math.max(0.16, 0.9 - elapsedTime * 0.01) * spawned;
+    }
+
+    if ((batSwarmTimer -= dt) <= 0) {
+      spawnBatSwarm();
+      batSwarmTimer = 25;
+    }
+
+    if (player.level >= 5 && (sandGolemTimer -= dt) <= 0) {
+      spawnSandGolemSwarm();
+      sandGolemTimer = 22;
+    }
   }
 
-  if ((batSwarmTimer -= dt) <= 0) {
-    spawnBatSwarm();
-    batSwarmTimer = 25;
-  }
-
-  if (player.level >= 5 && (sandGolemTimer -= dt) <= 0) {
-  spawnSandGolemSwarm();
-  sandGolemTimer = 22; // 22초마다 모래 골렘 3마리 무리 출현
-}
 
   // 제미나이 코치로 부메랑 각자 타격 수정 여기부터
 
@@ -1581,6 +1637,10 @@ function update(dt) {
         // 흙덩이: 진흙 파편이 여러 갈래로 갈라지며 튀는 효과
         spawnParticles(eb.x, eb.y, "#92400e", 14, 1.35);
         spawnParticles(eb.x, eb.y, "#451a03", 8, 1.0);
+      } else if (eb.shape === "snowball") {
+        // 눈뭉치: 하얀 눈가루와 얼음 파편이 튀는 효과
+        spawnParticles(eb.x, eb.y, "#ffffff", 14, 1.35);
+        spawnParticles(eb.x, eb.y, "#bae6fd", 8, 1.0);
       } else if (eb.shape === "poisonBubble") {
         // 물풍선: 물방울이 터지며 독가스가 퍼지는 효과
         explosions.push({
@@ -1724,6 +1784,22 @@ function update(dt) {
           shape: "star",
         });
         e.attackTimer = 4.0;
+      }
+    } else if (e.type === "snowman") {
+      e.x += Math.cos(angle) * e.speed * dt;
+      e.y += Math.sin(angle) * e.speed * dt;
+      if ((e.attackTimer -= dt) <= 0 && dist < 420) {
+        enemyBullets.push({
+          x: e.x,
+          y: e.y - 4,
+          vx: Math.cos(angle) * 195,
+          vy: Math.sin(angle) * 195,
+          radius: 10,
+          damage: e.damage,
+          life: 2.6,
+          shape: "snowball",
+        });
+        e.attackTimer = 4.5 + Math.random() * 1.5;
       }
     } else if (e.type === "golem") {
       e.x += Math.cos(angle) * e.speed * dt;
@@ -2508,6 +2584,26 @@ function draw() {
 
   fieldItems.forEach(drawFieldItem);
 
+    // (1) fieldItems.forEach(drawFieldItem); 바로 아래에 추가:
+  if (specialStageActive) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+    ctx.lineWidth = 6;
+    ctx.setLineDash([18, 10]);
+    ctx.beginPath();
+    ctx.arc(specialArenaX, specialArenaY, SPECIAL_ARENA_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(specialArenaX, specialArenaY, SPECIAL_ARENA_RADIUS + 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+
   // 킹왕짱 슬라임 점프 찍기 경고 장판 & 호박 마왕 직선 돌진 레일
   for (const e of enemies) {
     if (
@@ -3198,6 +3294,27 @@ function draw() {
         return [Math.cos(a) * r, Math.sin(a) * r];
       });
       drawPoly(mudPts, "#92400e", "#451a03", 2);
+
+    } else if (eb.shape === "snowball") {
+      ctx.rotate(nowSpin * 0.6);
+      const snowGrad = ctx.createRadialGradient(-3, -3, 1, 0, 0, eb.radius);
+      snowGrad.addColorStop(0, "#ffffff");
+      snowGrad.addColorStop(0.7, "#e0f2fe");
+      snowGrad.addColorStop(1, "#bae6fd");
+      ctx.fillStyle = snowGrad;
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, eb.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 눈뭉치 표면 질감 점 & 하이라이트
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-eb.radius * 0.32, -eb.radius * 0.32, eb.radius * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
     } else if (eb.shape === "poisonBubble") {
       // 1. 물풍선처럼 가로·세로가 교차로 늘어나며 꿀렁이는 변형
       const wobble = Math.sin(nowSpin * 1.15);
@@ -3398,6 +3515,59 @@ function draw() {
   }
   ctx.globalAlpha = 1;
   ctx.restore();
+
+  // (2) draw() 함수 맨 끝(ctx.restore(); 다음 줄, 함수 닫는 } 바로 위)에 추가:
+  if (specialStageActive) {
+    const aliveBosses = enemies.filter((e) => e.isSpecialStageBoss && e.hp > 0);
+    if (aliveBosses.length > 0) {
+      const totalHp = aliveBosses.reduce((sum, b) => sum + Math.max(0, b.hp), 0);
+      const totalMaxHp = aliveBosses.reduce((sum, b) => sum + b.maxHp, 0);
+      const ratio = totalMaxHp > 0 ? totalHp / totalMaxHp : 0;
+
+      const barW = Math.min(540, canvas.width - 80);
+      const barH = 18;
+      const bx = (canvas.width - barW) / 2;
+      const by = 140;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - 10, by - 26, barW + 20, barH + 34, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        `⚔️ SPECIAL STAGE (Lv.${player.level}) — 남은 보스: ${aliveBosses.length} / 6마리 ⚔️`,
+        canvas.width / 2,
+        by - 9,
+      );
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(bx, by, barW, barH);
+
+      const hpGrad = ctx.createLinearGradient(bx, by, bx + barW, by);
+      hpGrad.addColorStop(0, "#dc2626");
+      hpGrad.addColorStop(1, "#f59e0b");
+      ctx.fillStyle = hpGrad;
+      ctx.fillRect(bx, by, barW * ratio, barH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(
+        `${Math.ceil(totalHp).toLocaleString()} / ${Math.ceil(totalMaxHp).toLocaleString()} (${Math.ceil(ratio * 100)}%)`,
+        canvas.width / 2,
+        by + 13,
+      );
+      ctx.restore();
+    }
+  }
+
+
 }
 function gameLoop(timestamp) {
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000);

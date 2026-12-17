@@ -33,13 +33,11 @@ const ENEMY_PALETTES = {
   ],
 };
 
-
 function setEnemyColor(type, newColors) {
   if (ENEMY_PALETTES[type] && !Array.isArray(ENEMY_PALETTES[type])) {
     Object.assign(ENEMY_PALETTES[type], newColors);
   }
 }
-
 
 function drawMonster(e) {
   ctx.save();
@@ -51,9 +49,9 @@ function drawMonster(e) {
     e.type !== "pumpkinBoss" &&
     e.type !== "pumpkin" &&
     e.type !== "mushroomBoss" &&
-    e.type !== "batBoss"
+    e.type !== "batBoss" &&
+    e.type !== "boss"
   ) {
-
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath();
     ctx.ellipse(
@@ -88,15 +86,15 @@ function drawMonster(e) {
     if (e.type === "pumpkin") {
       ctx.scale(0.45, 0.45);
     }
-      // 1. 발밑 그림자
-      ctx.save();
-      const shadowScale = 1 - Math.sin(t * 2) * 0.08;
-      ctx.fillStyle = "rgba(15, 10, 25, 0.38)";
-      ctx.beginPath();
-      ctx.ellipse(0, 35, 38 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    
+    // 1. 발밑 그림자
+    ctx.save();
+    const shadowScale = 1 - Math.sin(t * 2) * 0.08;
+    ctx.fillStyle = "rgba(15, 10, 25, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(0, 35, 38 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     ctx.translate(0, hoverY);
 
     if (isDashing && !flash) {
@@ -842,7 +840,6 @@ function drawMonster(e) {
     ctx.arc(-5, -2, 2.5, 0, Math.PI * 2);
     ctx.arc(5, -2, 2.5, 0, Math.PI * 2);
     ctx.fill();
-
   } else if (e.type === "bat") {
     const flap = Math.sin(e.animPhase) * 8;
     ctx.fillStyle = flash ? "#fff" : "#9333ea";
@@ -904,8 +901,18 @@ function drawMonster(e) {
       // 위쪽 날개선 2차: 관절 -> 날개 끝까지 꺾이며 뻗음
       ctx.quadraticCurveTo(dir * 19, -5.5 + flap * 0.85, tipX, tipY);
       // 아래쪽 3단 물갈퀴 굴곡
-      ctx.quadraticCurveTo(dir * 19, 0.5 + flap * 0.8, dir * 17, 4.5 + flap * 0.7);
-      ctx.quadraticCurveTo(dir * 13.5, 2.2 + flap * 0.5, dir * 12, 5.2 + flap * 0.4);
+      ctx.quadraticCurveTo(
+        dir * 19,
+        0.5 + flap * 0.8,
+        dir * 17,
+        4.5 + flap * 0.7,
+      );
+      ctx.quadraticCurveTo(
+        dir * 13.5,
+        2.2 + flap * 0.5,
+        dir * 12,
+        5.2 + flap * 0.4,
+      );
       ctx.quadraticCurveTo(dir * 8.5, 3.2 + flap * 0.2, dir * 6, 5);
       ctx.closePath();
       ctx.fill();
@@ -918,9 +925,19 @@ function drawMonster(e) {
         ctx.lineWidth = 0.75;
         ctx.beginPath();
         ctx.moveTo(jointX, jointY);
-        ctx.quadraticCurveTo(dir * 15.5, -1 + flap * 0.65, dir * 17, 4.5 + flap * 0.7);
+        ctx.quadraticCurveTo(
+          dir * 15.5,
+          -1 + flap * 0.65,
+          dir * 17,
+          4.5 + flap * 0.7,
+        );
         ctx.moveTo(jointX, jointY);
-        ctx.quadraticCurveTo(dir * 12.5, 0 + flap * 0.45, dir * 12, 5.2 + flap * 0.4);
+        ctx.quadraticCurveTo(
+          dir * 12.5,
+          0 + flap * 0.45,
+          dir * 12,
+          5.2 + flap * 0.4,
+        );
         ctx.stroke();
         ctx.restore();
       }
@@ -999,7 +1016,6 @@ function drawMonster(e) {
 
     ctx.restore();
   } else if (e.type === "skeleton") {
-
     ctx.translate(0, Math.sin(e.animPhase * 0.9) * 3);
     drawPoly(
       [
@@ -1108,7 +1124,7 @@ function drawMonster(e) {
     ctx.arc(-6, 12, 1.3, 0, Math.PI * 2);
     ctx.arc(6, 12, 1.3, 0, Math.PI * 2);
     ctx.fill();
-    } else if (e.type === "golem") {
+  } else if (e.type === "golem") {
     // 0. 플레이어 방향 계산 (2.5D 입체 회전 및 시선 추적용)
     const dx = typeof player !== "undefined" ? player.x - e.x : 0;
     const dy = typeof player !== "undefined" ? player.y - e.y : 1;
@@ -1394,7 +1410,7 @@ function drawMonster(e) {
     }
 
     ctx.restore();
-} else if (e.type === "ghost") {
+  } else if (e.type === "ghost") {
     // 발밑 그림자
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath();
@@ -1654,111 +1670,322 @@ function drawMonster(e) {
     }
     ctx.restore();
   } else if (e.type === "boss") {
-    const hover = Math.sin(e.animPhase * 0.5) * 4,
-      wingFlap = Math.sin(e.animPhase * 0.7) * 10;
+    const t = e.animPhase;
+    const hover = Math.sin(t * 0.55) * 4.5;
+    const wingFlap = Math.sin(t * 0.75) * 11;
+    const corePulse = 1 + Math.sin(t * 2.2) * 0.14;
+
+    // 1. 발밑 심연 그림자
     ctx.save();
-    ctx.rotate(e.animPhase * 0.15);
-    ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([10, 6]);
+    const shadowScale = 1 - Math.sin(t * 0.55) * 0.08;
+    ctx.fillStyle = "rgba(10, 5, 15, 0.45)";
     ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 14, 0, Math.PI * 2);
+    ctx.ellipse(0, 44, 42 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. 이중 역회전 고대 마법진 (외곽 룬 링 + 내곽 육망성)
+    ctx.save();
+    ctx.translate(0, 4);
+    if (!flash) {
+      ctx.shadowColor = "rgba(239, 68, 68, 0.65)";
+      ctx.shadowBlur = 14;
+    }
+
+    // 바깥쪽 회전 링
+    ctx.save();
+    ctx.rotate(t * 0.14);
+    ctx.strokeStyle = flash ? "#ffffff" : "rgba(250, 204, 21, 0.75)";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([12, 6, 3, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, e.radius + 17, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    const hex = Array.from({ length: 6 }, (_, k) => [
-      Math.cos((k * Math.PI) / 3) * (e.radius + 12),
-      Math.sin((k * Math.PI) / 3) * (e.radius + 12),
-    ]);
-    drawPoly(hex, null, "rgba(239, 68, 68, 0.55)", 2);
+
+    // 외곽 8방위 룬 노드
+    ctx.fillStyle = flash ? "#ffffff" : "#facc15";
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.arc(
+        Math.cos(a) * (e.radius + 17),
+        Math.sin(a) * (e.radius + 17),
+        2.3,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
     ctx.restore();
+
+    // 안쪽 역회전 육망성 마법진
+    ctx.save();
+    ctx.rotate(-t * 0.18);
+    ctx.strokeStyle = flash ? "#ffffff" : "rgba(239, 68, 68, 0.7)";
+    ctx.lineWidth = 1.8;
+    const rHex = e.radius + 12;
+    for (const offset of [0, Math.PI / 3]) {
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const ang = offset + (k * Math.PI * 2) / 3;
+        const px = Math.cos(ang) * rHex;
+        const py = Math.sin(ang) * rHex;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+
+    // 부유 시작
+    ctx.save();
     ctx.translate(0, hover);
+
+    if (!flash) {
+      ctx.shadowColor = "rgba(220, 38, 38, 0.55)";
+      ctx.shadowBlur = 16;
+    }
+
+    // 3. 거대한 심연의 박쥐 날개 + 뼈대 프레임
     for (const dir of [-1, 1]) {
-      ctx.fillStyle = flash ? "#fff" : "#450a0a";
-      ctx.strokeStyle = flash ? "#fff" : "#ef4444";
+      const wingGrad = ctx.createLinearGradient(0, -35, dir * 68, 20);
+      if (flash) {
+        wingGrad.addColorStop(0, "#ffffff");
+        wingGrad.addColorStop(1, "#f1f5f9");
+      } else {
+        wingGrad.addColorStop(0, "#450a0a");
+        wingGrad.addColorStop(0.55, "#7f1d1d");
+        wingGrad.addColorStop(1, "#1c0505");
+      }
+
+      const tipX = dir * 68;
+      const tipY = -24 + wingFlap;
+      const midX = dir * 42;
+      const midY = -48 + wingFlap * 0.85;
+
+      ctx.fillStyle = wingGrad;
+      ctx.strokeStyle = flash ? "#ffffff" : "#ef4444";
       ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+
       ctx.beginPath();
       ctx.moveTo(dir * 12, -10);
-      ctx.quadraticCurveTo(dir * 42, -46 + wingFlap, dir * 64, -22 + wingFlap);
-      ctx.lineTo(dir * 50, -2 + wingFlap * 0.6);
-      ctx.lineTo(dir * 58, 14 + wingFlap * 0.3);
-      ctx.lineTo(dir * 34, 12);
-      ctx.lineTo(dir * 16, 22);
+      ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+      ctx.quadraticCurveTo(
+        dir * 54,
+        -8 + wingFlap * 0.65,
+        dir * 62,
+        12 + wingFlap * 0.4,
+      );
+      ctx.quadraticCurveTo(
+        dir * 45,
+        6 + wingFlap * 0.25,
+        dir * 40,
+        18 + wingFlap * 0.2,
+      );
+      ctx.quadraticCurveTo(dir * 26, 12, dir * 16, 22);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // 날개 뼈대 라인
+      if (!flash) {
+        ctx.strokeStyle = "rgba(248, 113, 113, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(dir * 16, -8);
+        ctx.quadraticCurveTo(
+          dir * 38,
+          -22 + wingFlap * 0.5,
+          dir * 60,
+          10 + wingFlap * 0.4,
+        );
+        ctx.moveTo(dir * 16, -4);
+        ctx.quadraticCurveTo(
+          dir * 30,
+          -8 + wingFlap * 0.3,
+          dir * 40,
+          16 + wingFlap * 0.2,
+        );
+        ctx.stroke();
+      }
+    }
+
+    ctx.shadowBlur = 0;
+
+    // 4. 하단 다크 망토 자락 (입체 그라데이션)
+    const cloakGrad = ctx.createLinearGradient(0, 10, 0, 42);
+    if (flash) {
+      cloakGrad.addColorStop(0, "#ffffff");
+      cloakGrad.addColorStop(1, "#e2e8f0");
+    } else {
+      cloakGrad.addColorStop(0, "#1e1b4b");
+      cloakGrad.addColorStop(1, "#09071a");
     }
     drawPoly(
       [
-        [-24, 10],
-        [-28, 36],
-        [-10, 28],
-        [0, 40],
-        [10, 28],
-        [28, 36],
-        [24, 10],
+        [-25, 10],
+        [-30, 38],
+        [-12, 29],
+        [0, 42],
+        [12, 29],
+        [30, 38],
+        [25, 10],
       ],
-      flash ? "#fff" : "#1e1b4b",
+      cloakGrad,
+      flash ? "#ffffff" : "#4338ca",
+      1.5,
     );
+
+    // 5. 중갑 흉부 갑옷 (금속성 붉은 그라데이션 + 금테)
+    const armorGrad = ctx.createLinearGradient(0, -26, 0, 26);
+    if (flash) {
+      armorGrad.addColorStop(0, "#ffffff");
+      armorGrad.addColorStop(1, "#fee2e2");
+    } else {
+      armorGrad.addColorStop(0, "#b91c1c");
+      armorGrad.addColorStop(0.5, "#7f1d1d");
+      armorGrad.addColorStop(1, "#450a0a");
+    }
     drawPoly(
       [
         [-34, -14],
         [-14, -26],
         [14, -26],
         [34, -14],
-        [22, 18],
-        [0, 26],
-        [-22, 18],
+        [23, 18],
+        [0, 27],
+        [-23, 18],
       ],
-      flash ? "#fff" : "#7f1d1d",
-      flash ? "#fff" : "#f59e0b",
-      2.5,
+      armorGrad,
+      flash ? "#ffffff" : "#f59e0b",
+      2.6,
     );
-    for (const dir of [-1, 1])
+
+    // 갑옷 내부 복근/흉갑 입체 라인
+    if (!flash) {
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-22, -8);
+      ctx.lineTo(-10, 15);
+      ctx.moveTo(22, -8);
+      ctx.lineTo(10, 15);
+      ctx.stroke();
+    }
+
+    // 6. 날카로운 2중 어깨 견갑 (폴드론)
+    for (const dir of [-1, 1]) {
+      const pauldronGrad = ctx.createLinearGradient(
+        dir * 16,
+        -34,
+        dir * 44,
+        -8,
+      );
+      if (flash) {
+        pauldronGrad.addColorStop(0, "#ffffff");
+        pauldronGrad.addColorStop(1, "#e0e7ff");
+      } else {
+        pauldronGrad.addColorStop(0, "#4338ca");
+        pauldronGrad.addColorStop(0.6, "#312e81");
+        pauldronGrad.addColorStop(1, "#1e1b4b");
+      }
       drawPoly(
         [
-          [dir * 16, -22],
-          [dir * 42, -32],
-          [dir * 36, -8],
-          [dir * 20, -10],
+          [dir * 15, -22],
+          [dir * 45, -34],
+          [dir * 38, -7],
+          [dir * 19, -9],
         ],
-        flash ? "#fff" : "#312e81",
+        pauldronGrad,
+        flash ? "#ffffff" : "#f59e0b",
+        1.8,
       );
-    drawPoly(
-      [
-        [0, -10],
-        [9, 2],
-        [0, 14],
-        [-9, 2],
-      ],
-      "#fef08a",
-    );
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath();
-    ctx.arc(0, 2, 4, 0, Math.PI * 2);
-    ctx.fill();
-    drawPoly(
-      [
-        [-14, -20],
-        [-10, -40],
-        [0, -34],
-        [10, -40],
-        [14, -20],
-        [0, -12],
-      ],
-      flash ? "#fff" : "#18181b",
-    );
-    ctx.fillStyle = flash ? "#fff" : "#facc15";
-    for (const dir of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(dir * 10, -34);
-      ctx.quadraticCurveTo(dir * 28, -56, dir * 18, -64);
-      ctx.quadraticCurveTo(dir * 18, -46, dir * 6, -37);
-      ctx.closePath();
-      ctx.fill();
+    }
+
+    // 7. 고동치는 심연의 마력 코어 (가슴 중앙)
+    ctx.save();
+    ctx.scale(corePulse, corePulse);
+    if (!flash) {
+      ctx.shadowColor = "#ef4444";
+      ctx.shadowBlur = 12;
     }
     drawPoly(
       [
-        [-10, -27],
+        [0, -11],
+        [10, 2],
+        [0, 15],
+        [-10, 2],
+      ],
+      flash ? "#ffffff" : "#fef08a",
+      flash ? "#ffffff" : "#d97706",
+      1.5,
+    );
+    ctx.fillStyle = flash ? "#ffffff" : "#ef4444";
+    ctx.beginPath();
+    ctx.arc(0, 2, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 8. 마왕 투구 & 황금 대각(큰 뿔)
+    const helmGrad = ctx.createLinearGradient(0, -42, 0, -12);
+    if (flash) {
+      helmGrad.addColorStop(0, "#ffffff");
+      helmGrad.addColorStop(1, "#e4e4e7");
+    } else {
+      helmGrad.addColorStop(0, "#3f3f46");
+      helmGrad.addColorStop(0.5, "#18181b");
+      helmGrad.addColorStop(1, "#09090b");
+    }
+    drawPoly(
+      [
+        [-15, -20],
+        [-11, -41],
+        [0, -34],
+        [11, -41],
+        [15, -20],
+        [0, -11],
+      ],
+      helmGrad,
+      flash ? "#ffffff" : "#52525b",
+      1.6,
+    );
+
+    // 그라데이션 황금 쌍뿔
+    for (const dir of [-1, 1]) {
+      const hornGrad = ctx.createLinearGradient(dir * 8, -36, dir * 24, -66);
+      if (flash) {
+        hornGrad.addColorStop(0, "#ffffff");
+        hornGrad.addColorStop(1, "#fef9c3");
+      } else {
+        hornGrad.addColorStop(0, "#b45309");
+        hornGrad.addColorStop(0.45, "#facc15");
+        hornGrad.addColorStop(1, "#fef08a");
+      }
+      ctx.fillStyle = hornGrad;
+      ctx.strokeStyle = flash ? "#ffffff" : "#78350f";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(dir * 10, -34);
+      ctx.quadraticCurveTo(dir * 30, -56, dir * 18, -66);
+      ctx.quadraticCurveTo(dir * 18, -46, dir * 6, -37);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 날카롭게 빛나는 안광
+    ctx.save();
+    if (!flash) {
+      ctx.shadowColor = "#fef08a";
+      ctx.shadowBlur = 8;
+    }
+    drawPoly(
+      [
+        [-11, -28],
         [-3, -24],
         [-8, -21],
       ],
@@ -1766,30 +1993,57 @@ function drawMonster(e) {
     );
     drawPoly(
       [
-        [10, -27],
+        [11, -28],
         [3, -24],
         [8, -21],
       ],
       "#fef08a",
     );
-    const handBob = Math.sin(e.animPhase * 0.9) * 5;
+    ctx.restore();
+
+    // 9. 마력 오라를 품은 양손 & 황금 클로
+    const handBob = Math.sin(t * 0.95) * 5;
     for (const dir of [-1, 1]) {
-      ctx.fillStyle = flash ? "#fff" : "#991b1b";
+      const hx = dir * 39;
+      const hy = 6 + handBob * dir;
+
+      if (!flash) {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+        ctx.beginPath();
+        ctx.arc(hx, hy, 13 + Math.sin(t * 3 + dir) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const handGrad = ctx.createRadialGradient(hx - 2, hy - 2, 2, hx, hy, 10);
+      if (flash) {
+        handGrad.addColorStop(0, "#ffffff");
+        handGrad.addColorStop(1, "#fee2e2");
+      } else {
+        handGrad.addColorStop(0, "#dc2626");
+        handGrad.addColorStop(1, "#7f1d1d");
+      }
+
+      ctx.fillStyle = handGrad;
+      ctx.strokeStyle = flash ? "#ffffff" : "#f59e0b";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(dir * 38, 6 + handBob * dir, 9, 0, Math.PI * 2);
+      ctx.arc(hx, hy, 9, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
       drawPoly(
         [
-          [dir * 34, 12 + handBob * dir],
-          [dir * 40, 24 + handBob * dir],
-          [dir * 45, 11 + handBob * dir],
+          [dir * 34, hy + 6],
+          [dir * 40, hy + 19],
+          [dir * 45, hy + 5],
         ],
-        "#facc15",
-        null,
-        0,
-        false,
+        flash ? "#ffffff" : "#facc15",
+        flash ? "#ffffff" : "#92400e",
+        1.2,
       );
     }
+
+    ctx.restore(); // 부유 종료
   } else if (e.type === "mushroomBoss") {
     const t = e.animPhase * 1.3;
     const isCharging = e.throwState === "charge";
@@ -2042,19 +2296,242 @@ function drawMonster(e) {
 
     ctx.restore(); // 버섯 갓 종료
     ctx.restore(); // 전체 버섯 종료
-  }
+    } else if (e.type === "snowman") {
+    ctx.scale(1.3, 1.3);
+    const t = e.animPhase * 0.5;
+    const bodySquash = Math.sin(t) * 0.1;  // 👈 아랫몸통 가로·세로 찌그러짐 폭 (기존 0.18)
+    const headSquash = Math.sin(t - 0.85) * 0.05;  // 👈 윗머리 가로·세로 찌그러짐 폭 (기존 0.18)
+    
+    const facing = typeof player !== "undefined" && player.x >= e.x ? 1 : -1;
 
-  if (e.hp < e.maxHp) {
-    const barW = e.radius * 1.8,
-      barY = e.isBoss ? -e.radius - 26 : -e.radius - 14,
-      barH = e.isBoss ? 7 : 4;
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.fillRect(-barW / 2, barY, barW, barH);
-    ctx.fillStyle = e.isBoss ? "#facc15" : "#ef4444";
-    ctx.fillRect(-barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), barH);
-  }
-  ctx.restore();
+    // 0. 펭귄 다리 (아랫몸통 아래에서 뒤뚱뒤뚱 교대로 걸음)
+    if (!flash) {
+      const leftStep = Math.sin(t * 2) * 2.5;
+      const rightStep = Math.sin(t * 2 + Math.PI) * 2.5;
+
+      ctx.fillStyle = "#f97316";
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 1.4;
+
+      // 왼쪽 펭귄 발
+      ctx.beginPath();
+      ctx.ellipse(-6.5, 19.5 + leftStep, 5.2, 2.8, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 오른쪽 펭귄 발
+      ctx.beginPath();
+      ctx.ellipse(6.5, 19.5 + rightStep, 5.2, 2.8, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 1. 아랫몸통
+    ctx.save();
+    ctx.translate(0, 16);
+    ctx.scale(1 + bodySquash, 1 - bodySquash);
+    ctx.translate(0, -16);
+
+    const bodyGrad = ctx.createRadialGradient(-4.5, 0, 2, 0, 4, 18);
+    if (flash) {
+      bodyGrad.addColorStop(0, "#ffffff");
+      bodyGrad.addColorStop(1, "#f1f5f9");
+    } else {
+      bodyGrad.addColorStop(0, "#ffffff");
+      bodyGrad.addColorStop(0.7, "#e0f2fe");
+      bodyGrad.addColorStop(1, "#bae6fd");
+    }
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = flash ? "#ffffff" : "#0284c7";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 4, 15.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 나뭇가지 팔
+    if (!flash) {
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      const armWave = Math.sin(t * 1.5) * 3;
+      // 왼쪽 팔
+      ctx.beginPath();
+      ctx.moveTo(-13.5, 1);
+      ctx.lineTo(-23, -5 + armWave);
+      ctx.moveTo(-19.5, -3 + armWave * 0.6);
+      ctx.lineTo(-23, -9 + armWave);
+      ctx.stroke();
+      // 오른쪽 팔
+      ctx.beginPath();
+      ctx.moveTo(13.5, 1);
+      ctx.lineTo(23, -5 - armWave);
+      ctx.moveTo(19.5, -3 - armWave * 0.6);
+      ctx.lineTo(23, -9 - armWave);
+      ctx.stroke();
+
+      // 석탄 단추 2개
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(0, 1, 2, 0, Math.PI * 2);
+      ctx.arc(0, 8, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. 윗머리
+    const headBaseY = -15 + bodySquash * 6;
+    ctx.save();
+    ctx.translate(0, headBaseY + 9);
+    ctx.scale(1 + headSquash, 1 - headSquash);
+    ctx.translate(0, -(headBaseY + 9));
+
+    const headGrad = ctx.createRadialGradient(-3, headBaseY - 4, 1, 0, headBaseY, 10);
+    if (flash) {
+      headGrad.addColorStop(0, "#ffffff");
+      headGrad.addColorStop(1, "#f1f5f9");
+    } else {
+      headGrad.addColorStop(0, "#ffffff");
+      headGrad.addColorStop(0.75, "#e0f2fe");
+      headGrad.addColorStop(1, "#bae6fd");
+    }
+    ctx.fillStyle = headGrad;
+    ctx.strokeStyle = flash ? "#ffffff" : "#0284c7";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, headBaseY, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. 옆으로 꺾인 빨간색 털모자 & 방울 (매끄러운 단일 곡선 + 접힘 주름선)
+    if (!flash) {
+      const pomWave = Math.sin(t * 2) * 1.4;
+      const tipX = -facing * 14.5 + pomWave;
+      const tipY = headBaseY - 6.5 + Math.abs(pomWave) * 0.5;
+
+      // 하나의 연속된 곡선으로 그린 산타 모자
+      ctx.fillStyle = "#ef4444";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(facing * 9.5, headBaseY - 7);
+      ctx.bezierCurveTo(
+        facing * 7.5,
+        headBaseY - 22,
+        -facing * 11.5,
+        headBaseY - 22,
+        tipX,
+        tipY
+      );
+      ctx.quadraticCurveTo(
+        -facing * 11,
+        headBaseY - 8.5,
+        -facing * 9,
+        headBaseY - 7
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 모자가 꺾이면서 접힌 주름선 2개 (윗선에 닿지 않고 중간까지만 살짝 그음)
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 1.1;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      // 첫 번째 접힘 주름 (시보리 왼쪽 안쪽에서 모자 중앙 방향 중간까지)
+      ctx.moveTo(-facing * 7.8, headBaseY - 8.2);
+      ctx.quadraticCurveTo(
+        -facing * 8.2,
+        headBaseY - 11.5,
+        -facing * 5.2,
+        headBaseY - 13.5
+      );
+      // 두 번째 보조 주름 (살짝 바깥쪽에서 짧게)
+      ctx.moveTo(-facing * 9.6, headBaseY - 8.6);
+      ctx.quadraticCurveTo(
+        -facing * 10.4,
+        headBaseY - 11,
+        -facing * 8.4,
+        headBaseY - 12.6
+      );
+      ctx.stroke();
+
+      // 하얀 니트 테두리 (시보리)
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-10.5, headBaseY - 8.5, 21, 4.4, 2.2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 꺾인 모자 끝에 달린 하얀 털방울
+      ctx.beginPath();
+      ctx.arc(tipX, tipY + 1.2, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 4. 얼굴 (석탄 눈 + 주황 당근 코 + 넓은 사각 목도리)
+    if (!flash) {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-3.5, headBaseY - 1.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(3.5, headBaseY - 1.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.moveTo(0, headBaseY + 0.5);
+      ctx.lineTo(facing * 7.5, headBaseY + 2);
+      ctx.lineTo(0, headBaseY + 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 목에 감긴 부분
+      ctx.fillStyle = "#ef4444";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-9, headBaseY + 7.2, 18, 4.6, 2.2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 앞쪽으로 넓게 접혀 내려온 사각형 목도리 자락
+      const scarfWave = Math.sin(t * 2) * 1.2;
+      const tailX = facing > 0 ? 1.5 + scarfWave : -8.5 + scarfWave;
+      const tailY = headBaseY + 10.5;
+      const tailW = 7;
+      const tailH = 10.5;
+
+      ctx.beginPath();
+      ctx.roundRect(tailX, tailY, tailW, tailH, [1, 1, 2, 2]);
+      ctx.fill();
+      ctx.stroke();
+
+      // 목도리 끝단 술(세로 주름선) 디테일
+      ctx.beginPath();
+      ctx.moveTo(tailX + 2.3, tailY + tailH - 2.8);
+      ctx.lineTo(tailX + 2.3, tailY + tailH);
+      ctx.moveTo(tailX + 4.7, tailY + tailH - 2.8);
+      ctx.lineTo(tailX + 4.7, tailY + tailH);
+      ctx.stroke();
+    }
+
+    ctx.restore();
 }
+    if (e.hp < e.maxHp) {
+      const barW = e.radius * 1.8,
+        barY = e.isBoss ? -e.radius - 26 : -e.radius - 14,
+        barH = e.isBoss ? 7 : 4;
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(-barW / 2, barY, barW, barH);
+      ctx.fillStyle = e.isBoss ? "#facc15" : "#ef4444";
+      ctx.fillRect(-barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), barH);
+    }
+    ctx.restore();
+  }
 
 function drawMushroomCap(ctx, flash) {
   const capGrad = ctx.createRadialGradient(-5, -13, 3, 0, -6, 22);
