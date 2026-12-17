@@ -28,11 +28,21 @@ const ui = {
 let viewZoom = 1.0;
 
 const resizeCanvas = () => {
+  const isMobilePortrait =
+    window.innerWidth < 1100 && window.innerHeight > window.innerWidth;
+  // 모바일 세로 화면에서만 상단 메뉴 높이(135px)만큼 캔버스를 아래로 내림 (PC는 0)
+  const topOffset = isMobilePortrait ? 135 : 0;
+
+  canvas.style.position = "fixed";
+  canvas.style.left = "0px";
+  canvas.style.top = `${topOffset}px`;
   canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  // 화면 폭이 1100px 미만이면 모바일로 간주하여 시야 확보 (최소 0.52배까지 축소)
-  viewZoom = canvas.width < 1100 ? Math.max(0.52, canvas.width / 1100) : 1.0;
+  canvas.height = Math.max(200, window.innerHeight - topOffset);
+
+  // pc 화면에서 게임 화면 크기 확대 비율 조절
+  viewZoom = 0.8;
 };
+
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
@@ -294,6 +304,7 @@ let player = {},
   afterimages = [],
   enemySpawnTimer = 0,
   batSwarmTimer = 18;
+  sandGolemTimer = 20;
 
 let blackholes = []; // ◀ 추가
 let orbitalBeams = []; // ◀ 오비탈 빔 연출 이펙트 배열
@@ -802,6 +813,7 @@ function update(dt) {
   }
   const stats = getStats();
   elapsedTime += dt;
+  screenShake = 0;
   if (screenShake > 0) screenShake = Math.max(0, screenShake - 35 * dt);
   if (player.invulnTimer > 0)
     player.invulnTimer = Math.max(0, player.invulnTimer - dt);
@@ -832,18 +844,19 @@ function update(dt) {
   ) {
     lastKingBossLevel = player.level;
 
-    const mod = player.level % 4;
-    if (mod === 1) {
-      spawnEnemy(false, false, true, false, false); // 5, 9, 13... 레벨: 호박 마왕
+    const mod = player.level % 5;
+    if (mod === 0) {
+      spawnEnemy(false, false, true, false, false, false); // 5, 10, 15... 레벨: 호박 마왕
+    } else if (mod === 1) {
+      spawnEnemy(false, true, false, false, false, false); // 6, 11, 16... 레벨: 킹왕짱 슬라임
     } else if (mod === 2) {
-      spawnEnemy(false, true, false, false, false); // 6, 10, 14... 레벨: 킹왕짱 슬라임
+      spawnEnemy(false, false, false, true, false, false); // 7, 12, 17... 레벨: 대왕 꿀렁 버섯
     } else if (mod === 3) {
-      spawnEnemy(false, false, false, true, false); // 7, 11, 15... 레벨: 대왕 꿀렁 버섯
+      spawnEnemy(false, false, false, false, true, false); // 8, 13, 18... 레벨: 흡혈 박쥐 대왕
     } else {
-      spawnEnemy(false, false, false, false, true); // 8, 12, 16... 레벨: 흡혈 박쥐 대왕
+      spawnEnemy(false, false, false, false, false, true); // 9, 14, 19... 레벨: 청도깨비 대왕
     }
   }
-
   const nearest = getNearestEnemy();
   if (nearest) {
     let diff =
@@ -1074,6 +1087,11 @@ function update(dt) {
     spawnBatSwarm();
     batSwarmTimer = 25;
   }
+
+  if (player.level >= 5 && (sandGolemTimer -= dt) <= 0) {
+  spawnSandGolemSwarm();
+  sandGolemTimer = 22; // 22초마다 모래 골렘 3마리 무리 출현
+}
 
   // 제미나이 코치로 부메랑 각자 타격 수정 여기부터
 
@@ -1739,21 +1757,39 @@ function update(dt) {
         });
         e.attackTimer = 8.0;
       }
-    } else if (e.type === "dokkaebi") {
+    } else if (e.type === "dokkaebi" || e.isDokkaebiBoss) {
       e.x += Math.cos(angle) * e.speed * dt;
       e.y += Math.sin(angle) * e.speed * dt;
       if ((e.attackTimer -= dt) <= 0 && dist < 480) {
-        enemyBullets.push({
-          x: e.x,
-          y: e.y,
-          vx: Math.cos(angle) * 160,
-          vy: Math.sin(angle) * 160,
-          radius: 11,
-          damage: e.damage,
-          life: 3.5,
-          shape: "blueFire",
-        });
-        e.attackTimer = 9.0;
+        if (e.isDokkaebiBoss) {
+          // 청도깨비 대왕: 부채꼴 3갈래 푸른 도깨비불 발사
+          for (const offset of [-0.26, 0, 0.26]) {
+            const shotAng = angle + offset;
+            enemyBullets.push({
+              x: e.x,
+              y: e.y,
+              vx: Math.cos(shotAng) * 210,
+              vy: Math.sin(shotAng) * 210,
+              radius: 13,
+              damage: Math.round(e.damage * 0.9),
+              life: 3.5,
+              shape: "blueFire",
+            });
+          }
+          e.attackTimer = 4.2;
+        } else {
+          enemyBullets.push({
+            x: e.x,
+            y: e.y,
+            vx: Math.cos(angle) * 160,
+            vy: Math.sin(angle) * 160,
+            radius: 11,
+            damage: e.damage,
+            life: 3.5,
+            shape: "blueFire",
+          });
+          e.attackTimer = 9.0;
+        }
       }
     } else if (e.type === "kingBoss") {
       if (e.slamState === undefined) {
@@ -2370,9 +2406,8 @@ function draw() {
     viewZoom,
   );
   ctx.save();
-  const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 2 : 0;
-  const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 2 : 0;
-
+  const shakeX = 0;
+  const shakeY = 0;
   ctx.translate(canvas.width / 2 + shakeX, canvas.height / 2 + shakeY);
   ctx.scale(viewZoom, viewZoom);
   ctx.translate(-camera.x, -camera.y);
