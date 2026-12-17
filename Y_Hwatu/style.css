@@ -19,15 +19,16 @@
     }
 
     /* 상단 헤더 및 볼륨·원본 이미지 조절 바 (배경·테두리 투명 통일) */
+
     header {
       background: transparent;
       border: none;
-      padding: 6px 14px;
+      padding: 6px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-wrap: nowrap;
+      gap: 6px;
       z-index: 20;
       flex-shrink: 0;
     }
@@ -35,71 +36,61 @@
     .title-area {
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-shrink: 0;
     }
 
     .title-badge {
+      display: inline-block;
       background: #d32f2f;
       color: #fff;
       font-weight: 900;
-      font-size: 14.5px;
+      font-size: 14px;
       padding: 4px 8px;
       border-radius: 5px;
       border: 1px solid #ffd54f;
-    }
-
-    h1 {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      color: #ffe082;
+      white-space: nowrap;
     }
 
     .controls-area {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-wrap: nowrap;
     }
 
     .volume-control {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
       background: rgba(255, 255, 255, 0.12);
-      padding: 4px 12px;
+      padding: 4px 10px;
       border-radius: 22px;
       border: 1px solid rgba(255, 255, 255, 0.25);
     }
 
     .volume-control label {
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
+      line-height: 1;
     }
 
+    /* 기존 90px에서 30% 축소 */
     input[type="range"] {
-      width: 90px;
+      width: 63px;
       accent-color: #ffca28;
       cursor: pointer;
-    }
-
-    #vol-text {
-      font-size: 13.5px;
-      min-width: 36px;
-      text-align: right;
-      color: #ffe082;
-      font-weight: bold;
     }
 
     .btn-small {
       background: #2e7d32;
       color: #fff;
       border: 1px solid #81c784;
-      padding: 5px 12px;
+      padding: 5px 10px;
       border-radius: 7px;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: bold;
       cursor: pointer;
+      white-space: nowrap;
       transition: transform 0.1s, background 0.15s;
     }
 
@@ -110,6 +101,7 @@
     .btn-small:active {
       transform: scale(0.95);
     }
+
 
     .btn-sprite {
       background: linear-gradient(180deg, #ff8f00 0%, #ef6c00 100%);
@@ -703,13 +695,13 @@
         gap: 5px;
         min-height: 94px;
       }
-      header { padding: 5px 8px; gap: 6px; }
-      .title-badge { font-size: 13px; padding: 3px 6px; }
-      h1 { font-size: 16px; }
-      .btn-small { font-size: 13.5px; padding: 4px 10px; }
-      .volume-control { padding: 3px 10px; gap: 5px; }
-      .volume-control label { font-size: 15px; }
-      input[type="range"] { width: 68px; }
+      header { padding: 5px 8px; gap: 4px; }
+      .title-badge { font-size: 12.5px; padding: 3px 6px; }
+      .controls-area { gap: 4px; }
+      .btn-small { font-size: 13px; padding: 4px 8px; }
+      .volume-control { padding: 3px 8px; gap: 4px; }
+      .volume-control label { font-size: 14px; }
+      input[type="range"] { width: 48px; }
       #vol-text { font-size: 12.5px; min-width: 34px; }
       .zone-header { font-size: 13.5px; }
       .score-pill { font-size: 13.5px; padding: 2px 8px; }

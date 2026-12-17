@@ -11,22 +11,15 @@
 <body>
 
     <!-- 상단 타이틀, 원본 이미지(48개 SVG 일괄 또는 1장 이미지) 불러오기, 볼륨 조절 바 -->
+    <!-- 상단 타이틀, 볼륨 조절 및 메뉴 바 -->
     <header>
         <div class="title-area">
             <span class="title-badge">2인 민화투</span>
-            <h1>전통 화투판 (점수 대결)</h1>
         </div>
         <div class="controls-area">
-            <input type="file" id="sprite-file-input" accept=".svg,image/*" multiple style="display:none;" />
-            <button class="btn-small btn-sprite" id="btn-load-sprite"
-                title="낱장 .svg 파일 48개를 한꺼번에 선택(Ctrl+A)하거나 전체 화투판 이미지를 선택하여 IndexedDB에 영구 저장합니다">🖼️ 원본 그림 입히기</button>
-            <button class="btn-small btn-clear-db" id="btn-clear-sprite" title="저장된 원본 화투패 이미지를 초기화하고 기본 그림으로 되돌립니다">🗑️
-                초기화</button>
-
             <div class="volume-control" title="타격음 효과음 볼륨 조절">
                 <label for="volume-slider" id="vol-icon">🔊</label>
                 <input type="range" id="volume-slider" min="0" max="100" value="80" />
-                <span id="vol-text">80%</span>
             </div>
             <button class="btn-small" id="btn-rules">규칙</button>
             <button class="btn-small" id="btn-restart">새 판</button>
