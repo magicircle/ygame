@@ -34,10 +34,10 @@ const resizeCanvas = () => {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
 
+  const isMobile = window.innerWidth < 768;
   // pc 화면에서 게임 화면 크기 확대 비율 조절
   viewZoom = isMobile ? 0.6 : 0.8;
 };
-
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
