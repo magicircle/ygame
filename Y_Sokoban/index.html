@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cozy Midnight Sokoban</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background-color: #13151e;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background-color: #1b1e2b;
+      border-bottom: 1px solid #292e40;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      z-index: 10;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-area h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fbbf24;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+    }
+
+    .stage-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #242838;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid #353b52;
+    }
+
+    .stage-selector button {
+      background: #33394f;
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.15s;
+    }
+
+    .stage-selector button:hover,
+    .stage-selector button:active {
+      background: #47506e;
+    }
+
+    .stage-selector span {
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 102px;
+      text-align: center;
+      color: #f8fafc;
+    }
+
+    .clear-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      display: none;
+    }
+
+    .stats-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: #242838;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .stat-box strong {
+      color: #38bdf8;
+      margin-left: 4px;
+      font-size: 14px;
+    }
+
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #242838;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid #353b52;
+    }
+
+    .volume-box button {
+      background: none;
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+      color: #f8fafc;
+    }
+
+    .volume-box input[type="range"] {
+      width: 65px;
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    .volume-box span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      min-width: 30px;
+      text-align: right;
+    }
+
+    .btn {
+      background: #2d3348;
+      color: #f1f5f9;
+      border: 1px solid #3f4763;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover,
+    .btn:active {
+      background: #3d4561;
+    }
+
+    .btn-save {
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    /* 메인 게임판 영역: 남은 세로 공간을 100% 유동적으로 사용 */
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      padding: 12px;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      background-color: #181b26;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* 모바일 전용 하단 가상 방향키 패드 */
+    #mobileControls {
+      display: none;
+      background-color: #171a26;
+      border-top: 1px solid #292e40;
+      padding: 10px 16px 14px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 15;
+    }
+
+    #mobileControls.force-show {
+      display: flex;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 6px;
+      margin: 0 auto;
+    }
+
+    .dpad-btn {
+      background: linear-gradient(180deg, #2d3348 0%, #222738 100%);
+      border: 1px solid #434c6b;
+      border-radius: 12px;
+      color: #f8fafc;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      touch-action: manipulation;
+    }
+
+    .dpad-btn:active {
+      background: #fbbf24;
+      color: #13151e;
+      transform: scale(0.95);
+    }
+
+    .dpad-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .dpad-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .dpad-down {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .dpad-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .mobile-side-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mobile-action-btn {
+      background: #242838;
+      border: 1px solid #3a415a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mobile-action-btn:active {
+      background: #38405c;
+    }
+
+    footer {
+      text-align: center;
+      padding: 8px;
+      font-size: 12px;
+      color: #64748b;
+      background-color: #13151e;
+      flex-shrink: 0;
+    }
+
+    footer kbd {
+      background: #242838;
+      border: 1px solid #383e56;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: monospace;
+      color: #cbd5e1;
+      margin: 0 2px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fbbf24;
+      border: 1px solid #fbbf24;
+      padding: 9px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    #clearModal {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 15, 24, 0.84);
+      backdrop-filter: blur(5px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #212534;
+      border: 2px solid #fbbf24;
+      padding: 28px 32px;
+      border-radius: 20px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      max-width: 90vw;
+    }
+
+    .modal-card h2 {
+      font-size: 24px;
+      color: #fbbf24;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      font-size: 15px;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+
+    .modal-card button {
+      background: #fbbf24;
+      color: #13151e;
+      border: none;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* 스마트폰 화면 반응형 최적화 */
+    @media (max-width: 820px),
+    (pointer: coarse) {
+      header {
+        padding: 8px 12px;
+        gap: 6px;
+      }
+
+      .title-area {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .title-area h1 {
+        font-size: 16px;
+      }
+
+      .stage-selector span {
+        font-size: 13px;
+        min-width: 90px;
+      }
+
+      .stats-controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .stat-box {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+
+      .volume-box {
+        padding: 3px 8px;
+      }
+
+      .volume-box input[type="range"] {
+        width: 48px;
+      }
+
+      .btn {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+
+      #undoBtn,
+      #resetBtn {
+        display: none;
+      }
+
+      main {
+        padding: 8px;
+      }
+
+      #mobileControls {
+        display: flex;
+      }
+
+      footer {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="title-area">
+      <h1>🐱 코지 소코반</h1>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div class="stage-selector">
+          <button id="prevBtn" title="이전 스테이지">◀</button>
+          <span id="stageLabel">STAGE 1 / 1</span>
+          <button id="nextBtn" title="다음 스테이지">▶</button>
+        </div>
+        <div id="clearBadge" class="clear-badge">✔ CLEAR</div>
+      </div>
+    </div>
+    <div class="stats-controls">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div class="stat-box">이동 <strong id="movesCount">0</strong></div>
+        <div class="stat-box">밀기 <strong id="pushesCount">0</strong></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div class="volume-box" title="효과음 음량 조절 (M키 음소거)">
+          <button id="muteBtn">🔉</button>
+          <input type="range" id="volSlider" min="0" max="100" value="30">
+          <span id="volLabel">30%</span>
+        </div>
+        <button class="btn" id="undoBtn">↩ 무르기 (Z)</button>
+        <button class="btn" id="resetBtn">🔄 다시하기 (R)</button>
+        <button class="btn" id="padToggleBtn" title="화면 방향키 표시/숨기기">🎮 패드</button>
+        <button class="btn btn-save" id="exportBtn" title="기록을 .dat 파일로 저장">💾 저장</button>
+        <button class="btn btn-save" id="importBtn" title=".dat 파일에서 기록 불러오기">📂 불러오기</button>
+        <input type="file" id="fileInput" accept=".dat,.json" style="display:none;">
+        <button class="btn btn-save" id="loadMapBtn" title="맵 세트(.txt) 불러오기">🗺️ 맵(.txt) 열기</button>
+        <input type="file" id="mapFileInput" accept=".txt" style="display:none;">
+      </div>
+    </div>
+  </header>
+
+  <main id="canvasContainer">
+    <canvas id="gameCanvas"></canvas>
+    <div id="clearModal">
+      <div class="modal-card">
+        <h2>🎉 스테이지 클리어!</h2>
+        <p id="clearStats">이동 0회 · 밀기 0회</p>
+        <button id="nextStageModalBtn">다음 스테이지로 (Enter)</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 모바일 터치 조작 패널 -->
+  <div id="mobileControls">
+    <div class="mobile-side-actions">
+      <button class="mobile-action-btn" id="mobileUndoBtn">↩ 무르기</button>
+      <button class="mobile-action-btn" id="mobileResetBtn">🔄 다시하기</button>
+    </div>
+    <div class="dpad-grid">
+      <button class="dpad-btn dpad-up" data-dir="up" aria-label="위로">▲</button>
+      <button class="dpad-btn dpad-left" data-dir="left" aria-label="왼쪽">◀</button>
+      <button class="dpad-btn dpad-down" data-dir="down" aria-label="아래로">▼</button>
+      <button class="dpad-btn dpad-right" data-dir="right" aria-label="오른쪽">▶</button>
+    </div>
+    <div style="font-size:11px; color:#64748b; text-align:right; line-height:1.4;">
+      버튼 터치<br>또는 화면<br>스와이프 조작
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <footer>
+    이동: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>WASD</kbd> &nbsp;|&nbsp;
+    무르기: <kbd>Z</kbd> &nbsp;|&nbsp;
+    다시하기: <kbd>R</kbd> &nbsp;|&nbsp;
+    음소거: <kbd>M</kbd> &nbsp;|&nbsp;
+    빈 바닥 클릭 시 자동 길찾기 이동
+  </footer>
+
+  <script>
+    // 기본 내장 맵 (처음 열었을 때 나오는 1단계 샘플)
+    let currentPackName = "샘플";
+    let LEVELS = [
+      [
+        "#######",
+        "#     #",
+        "# .$. #",
+        "# $@ $#",
+        "# .$. #",
+        "#     #",
+        "#######"
+      ]
+    ];
+
+    // 상태 변수
+    let currentStage = 0;
+    let grid = [];
+    let targets = [];
+    let player = { r: 0, c: 0, dir: 'down' };
+    let moves = 0;
+    let pushes = 0;
+    let history = [];
+    let clearedStages = {};
+    let isStageCleared = false;
+    let autoMoveTimer = null;
+
+    // 오디오 상태
+    let audioCtx = null;
+    let volume = 0.3;
+    let isMuted = false;
+
+    // DOM 요소
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+    const stageLabel = document.getElementById('stageLabel');
+    const clearBadge = document.getElementById('clearBadge');
+    const movesCount = document.getElementById('movesCount');
+    const pushesCount = document.getElementById('pushesCount');
+    const clearModal = document.getElementById('clearModal');
+    const clearStats = document.getElementById('clearStats');
+    const volSlider = document.getElementById('volSlider');
+    const volLabel = document.getElementById('volLabel');
+    const muteBtn = document.getElementById('muteBtn');
+    const toastEl = document.getElementById('toast');
+
+    let tileSize = 44;
+
+    function stopAutoMove() {
+      if (autoMoveTimer) {
+        clearInterval(autoMoveTimer);
+        autoMoveTimer = null;
+      }
+    }
+
+    // [🗺️ 맵(.txt) 열기] 버튼 동작
+    document.getElementById('loadMapBtn').addEventListener('click', () => {
+      document.getElementById('mapFileInput').click();
+    });
+
+    document.getElementById('mapFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const blocks = ev.target.result.trim().split(/\r?\n\s*\r?\n/);
+        const parsed = blocks
+          .map(b => b.split(/\r?\n/)
+            .filter(line => /[#@$.*+]/.test(line) && !line.trim().startsWith(';'))
+            .map(line => line.replace(/[",]+$/, '')))
+          .filter(lvl => lvl.length > 0);
+
+        if (!parsed.length) {
+          showToast('⚠️ 유효한 맵 데이터를 찾을 수 없습니다.');
+          return;
+        }
+
+        LEVELS = parsed;
+        currentPackName = file.name.replace(/\.txt$/i, '');
+        document.querySelector('.title-area h1').textContent = `🐱 ${currentPackName}`;
+        clearedStages = {};
+        stopAutoMove();
+        loadStage(0);
+        showToast(`🗺️ '${currentPackName}' (총 ${LEVELS.length}단계) 로드 완료!`);
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // 로컬 스토리지 저장/복원 (맵 팩 이름별로 분리 저장)
+    function getStorageKey() {
+      return `cozy_sokoban_save_${currentPackName}`;
+    }
+
+    function loadLocalProgress() {
+      try {
+        const saved = localStorage.getItem(getStorageKey());
+        if (saved) {
+          const data = JSON.parse(saved);
+          if (data && typeof data === 'object') {
+            clearedStages = data.clearedStages || {};
+            if (typeof data.currentStage === 'number' && data.currentStage >= 0 && data.currentStage < LEVELS.length) {
+              currentStage = data.currentStage;
+            }
+          }
+        }
+      } catch (e) { }
+    }
+
+    function saveLocalProgress() {
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify({
+          currentStage,
+          clearedStages
+        }));
+      } catch (e) { }
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = 'block';
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => {
+        toastEl.style.display = 'none';
+      }, 2200);
+    }
+
+    // Web Audio 효과음
+    function playTone(freq, duration, type = 'sine', delay = 0) {
+      if (isMuted || volume <= 0) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(volume * 0.25, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) { }
+    }
+
+    function playSound(kind) {
+      if (kind === 'step') playTone(260, 0.06, 'triangle');
+      else if (kind === 'push') playTone(180, 0.1, 'sine');
+      else if (kind === 'target') {
+        playTone(523.25, 0.12, 'sine', 0);
+        playTone(659.25, 0.16, 'sine', 0.06);
+      } else if (kind === 'undo') {
+        playTone(320, 0.07, 'triangle', 0);
+        playTone(240, 0.08, 'triangle', 0.05);
+      } else if (kind === 'clear') {
+        playTone(523.25, 0.14, 'triangle', 0);
+        playTone(659.25, 0.14, 'triangle', 0.1);
+        playTone(783.99, 0.16, 'triangle', 0.2);
+        playTone(1046.5, 0.32, 'triangle', 0.3);
+      }
+    }
+
+    // 스테이지 로드
+    function loadStage(idx) {
+      stopAutoMove();
+      currentStage = (idx + LEVELS.length) % LEVELS.length;
+      const raw = LEVELS[currentStage];
+      const rows = raw.length;
+      const cols = Math.max(...raw.map(r => r.length));
+
+      grid = [];
+      targets = [];
+      history = [];
+      moves = 0;
+      pushes = 0;
+      isStageCleared = false;
+      clearModal.style.display = 'none';
+
+      for (let r = 0; r < rows; r++) {
+        const rowArr = [];
+        const targetArr = [];
+        for (let c = 0; c < cols; c++) {
+          const ch = raw[r][c] || ' ';
+          if (ch === '#') {
+            rowArr.push('#');
+            targetArr.push(false);
+          } else if (ch === '$') {
+            rowArr.push('$');
+            targetArr.push(false);
+          } else if (ch === '*') {
+            rowArr.push('$');
+            targetArr.push(true);
+          } else if (ch === '.') {
+            rowArr.push(' ');
+            targetArr.push(true);
+          } else if (ch === '@') {
+            rowArr.push(' ');
+            targetArr.push(false);
+            player = { r, c, dir: 'down' };
+          } else if (ch === '+') {
+            rowArr.push(' ');
+            targetArr.push(true);
+            player = { r, c, dir: 'down' };
+          } else {
+            rowArr.push(' ');
+            targetArr.push(false);
+          }
+        }
+        grid.push(rowArr);
+        targets.push(targetArr);
+      }
+
+      updateUI();
+      saveLocalProgress();
+      resizeAndRender();
+    }
+
+    function updateUI() {
+      stageLabel.textContent = `STAGE ${currentStage + 1} / ${LEVELS.length}`;
+      movesCount.textContent = moves;
+      pushesCount.textContent = pushes;
+      clearBadge.style.display = clearedStages[currentStage] ? 'inline-block' : 'none';
+    }
+
+    // 화면 크기에 맞춰 캔버스 해상도 및 타일 크기 자동 조절
+    function resizeAndRender() {
+      if (!grid.length) return;
+      const rows = grid.length;
+      const cols = grid[0].length;
+
+      const rect = container.getBoundingClientRect();
+      const availW = Math.max(180, rect.width - 16);
+      const availH = Math.max(180, rect.height - 16);
+
+      tileSize = Math.floor(Math.min(availW / cols, availH / rows, 58));
+      tileSize = Math.max(16, tileSize);
+
+      const cssW = tileSize * cols;
+      const cssH = tileSize * rows;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      canvas.width = Math.floor(cssW * dpr);
+      canvas.height = Math.floor(cssH * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    // 렌더링
+    function render() {
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const s = tileSize;
+
+      ctx.fillStyle = '#181b26';
+      ctx.fillRect(0, 0, cols * s, rows * s);
+
+      // 외부 공간 제외한 내부 바닥 판별 (BFS)
+      const inside = Array.from({ length: rows }, () => Array(cols).fill(false));
+      const queue = [[player.r, player.c]];
+      inside[player.r][player.c] = true;
+      while (queue.length) {
+        const [r, c] = queue.shift();
+        for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !inside[nr][nc] && grid[nr][nc] !== '#') {
+            inside[nr][nc] = true;
+            queue.push([nr, nc]);
+          }
+        }
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = c * s;
+          const y = r * s;
+          const cell = grid[r][c];
+
+          if (cell === '#') {
+            ctx.fillStyle = '#333b52';
+            ctx.fillRect(x, y, s, s);
+            ctx.fillStyle = '#434d6b';
+            ctx.fillRect(x + 2, y + 2, s - 4, s * 0.35);
+            ctx.strokeStyle = '#232838';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
+          } else if (inside[r][c] || targets[r][c] || cell === '$') {
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#222636' : '#1f2332';
+            ctx.fillRect(x, y, s, s);
+          }
+
+          if (targets[r][c]) {
+            const cx = x + s / 2;
+            const cy = y + s / 2;
+            const rad = s * 0.22;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+            ctx.fill();
+            ctx.lineWidth = Math.max(1.5, s * 0.05);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.stroke();
+          }
+
+          if (cell === '$') {
+            const onTarget = targets[r][c];
+            const pad = Math.max(2, s * 0.1);
+            const bx = x + pad;
+            const by = y + pad;
+            const bs = s - pad * 2;
+            const rad = Math.max(4, s * 0.16);
+
+            roundRect(ctx, bx, by, bs, bs, rad);
+            ctx.fillStyle = onTarget ? '#10b981' : '#d97706';
+            ctx.fill();
+            ctx.lineWidth = Math.max(1.5, s * 0.05);
+            ctx.strokeStyle = onTarget ? '#6ee7b7' : '#fbbf24';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(bx + rad * 0.6, by + rad * 0.6);
+            ctx.lineTo(bx + bs - rad * 0.6, by + bs - rad * 0.6);
+            ctx.strokeStyle = onTarget ? 'rgba(255,255,255,0.35)' : 'rgba(120, 53, 15, 0.45)';
+            ctx.stroke();
+          }
+        }
+      }
+
+      drawPlayer(player.c * s, player.r * s, s);
+    }
+
+    function drawPlayer(x, y, s) {
+      const cx = x + s / 2;
+      const cy = y + s / 2 + s * 0.04;
+      const r = s * 0.34;
+
+      // 고양이 귀
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.85, cy - r * 0.2);
+      ctx.lineTo(cx - r * 0.65, cy - r * 1.15);
+      ctx.lineTo(cx - r * 0.1, cy - r * 0.65);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(cx + r * 0.85, cy - r * 0.2);
+      ctx.lineTo(cx + r * 0.65, cy - r * 1.15);
+      ctx.lineTo(cx + r * 0.1, cy - r * 0.65);
+      ctx.closePath();
+      ctx.fill();
+
+      // 고양이 얼굴
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.5, s * 0.04);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.stroke();
+
+      // 눈
+      const eyeOffX = r * 0.34;
+      const eyeOffY = -r * 0.08;
+      const eyeR = Math.max(1.5, r * 0.14);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx - eyeOffX, cy + eyeOffY, eyeR, 0, Math.PI * 2);
+      ctx.arc(cx + eyeOffX, cy + eyeOffY, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 분홍 코
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.arc(cx, cy + r * 0.18, eyeR * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // 이동 로직
+    function movePlayer(dir) {
+      if (isStageCleared) return;
+      const dirs = {
+        up: [-1, 0],
+        down: [1, 0],
+        left: [0, -1],
+        right: [0, 1]
+      };
+      const delta = dirs[dir];
+      if (!delta) return;
+
+      player.dir = dir;
+      const [dr, dc] = delta;
+      const nr = player.r + dr;
+      const nc = player.c + dc;
+
+      if (nr < 0 || nr >= grid.length || nc < 0 || nc >= grid[0].length) return;
+      if (grid[nr][nc] === '#') return;
+
+      if (grid[nr][nc] === '$') {
+        const nnr = nr + dr;
+        const nnc = nc + dc;
+        if (nnr < 0 || nnr >= grid.length || nnc < 0 || nnc >= grid[0].length) return;
+        if (grid[nnr][nnc] === '#' || grid[nnr][nnc] === '$') return;
+
+        history.push({
+          pr: player.r, pc: player.c,
+          boxFrom: [nr, nc], boxTo: [nnr, nnc],
+          moves, pushes
+        });
+
+        grid[nr][nc] = ' ';
+        grid[nnr][nnc] = '$';
+        player.r = nr;
+        player.c = nc;
+        moves++;
+        pushes++;
+
+        if (targets[nnr][nnc]) playSound('target');
+        else playSound('push');
+      } else {
+        history.push({
+          pr: player.r, pc: player.c,
+          boxFrom: null, boxTo: null,
+          moves, pushes
+        });
+
+        player.r = nr;
+        player.c = nc;
+        moves++;
+        playSound('step');
+      }
+
+      updateUI();
+      render();
+      checkClear();
+    }
+
+    function undoMove() {
+      stopAutoMove();
+      if (isStageCleared || history.length === 0) return;
+      const prev = history.pop();
+      if (prev.boxFrom && prev.boxTo) {
+        grid[prev.boxTo[0]][prev.boxTo[1]] = ' ';
+        grid[prev.boxFrom[0]][prev.boxFrom[1]] = '$';
+      }
+      player.r = prev.pr;
+      player.c = prev.pc;
+      moves = prev.moves;
+      pushes = prev.pushes;
+      playSound('undo');
+      updateUI();
+      render();
+    }
+
+    function checkClear() {
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[0].length; c++) {
+          if (targets[r][c] && grid[r][c] !== '$') return;
+        }
+      }
+      isStageCleared = true;
+      stopAutoMove();
+      clearedStages[currentStage] = { moves, pushes };
+      saveLocalProgress();
+      updateUI();
+      playSound('clear');
+      clearStats.textContent = `이동 ${moves}회 · 밀기 ${pushes}회`;
+      clearModal.style.display = 'flex';
+    }
+
+    // 키보드 조작
+    window.addEventListener('keydown', (e) => {
+      stopAutoMove();
+      if (clearModal.style.display === 'flex') {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          loadStage(currentStage + 1);
+        }
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (e.key === 'ArrowUp' || key === 'w') { e.preventDefault(); movePlayer('up'); }
+      else if (e.key === 'ArrowDown' || key === 's') { e.preventDefault(); movePlayer('down'); }
+      else if (e.key === 'ArrowLeft' || key === 'a') { e.preventDefault(); movePlayer('left'); }
+      else if (e.key === 'ArrowRight' || key === 'd') { e.preventDefault(); movePlayer('right'); }
+      else if (key === 'z') { e.preventDefault(); undoMove(); }
+      else if (key === 'r') { e.preventDefault(); loadStage(currentStage); }
+      else if (key === 'm') { e.preventDefault(); toggleMute(); }
+    });
+
+    // 터치 스와이프 조작
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: false });
+
+    container.addEventListener('touchmove', (e) => {
+      if (e.target === canvas || e.target === container) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    container.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const minSwipe = 24;
+
+      if (Math.abs(dx) < minSwipe && Math.abs(dy) < minSwipe) return;
+
+      stopAutoMove();
+      if (Math.abs(dx) > Math.abs(dy)) {
+        movePlayer(dx > 0 ? 'right' : 'left');
+      } else {
+        movePlayer(dy > 0 ? 'down' : 'up');
+      }
+    });
+
+    // 가상 방향키 버튼 이벤트
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopAutoMove();
+        movePlayer(btn.dataset.dir);
+      });
+    });
+
+    document.getElementById('mobileUndoBtn').addEventListener('click', undoMove);
+    document.getElementById('mobileResetBtn').addEventListener('click', () => loadStage(currentStage));
+
+    // 패드 강제 표시/숨기기 토글
+    document.getElementById('padToggleBtn').addEventListener('click', () => {
+      const pad = document.getElementById('mobileControls');
+      const isVisible = getComputedStyle(pad).display !== 'none';
+      if (isVisible) {
+        pad.style.display = 'none';
+        pad.classList.remove('force-show');
+      } else {
+        pad.style.display = 'flex';
+        pad.classList.add('force-show');
+      }
+      resizeAndRender();
+    });
+
+    // 상단 및 모달 버튼 이벤트
+    document.getElementById('prevBtn').addEventListener('click', () => loadStage(currentStage - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => loadStage(currentStage + 1));
+    document.getElementById('undoBtn').addEventListener('click', undoMove);
+    document.getElementById('resetBtn').addEventListener('click', () => loadStage(currentStage));
+    document.getElementById('nextStageModalBtn').addEventListener('click', () => loadStage(currentStage + 1));
+
+    // 음량 조절
+    function toggleMute() {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted || volume === 0 ? '🔇' : '🔉';
+    }
+    muteBtn.addEventListener('click', toggleMute);
+    volSlider.addEventListener('input', (e) => {
+      volume = Number(e.target.value) / 100;
+      isMuted = volume === 0;
+      volLabel.textContent = `${e.target.value}%`;
+      muteBtn.textContent = isMuted ? '🔇' : '🔉';
+    });
+
+    // .dat 저장 및 불러오기
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const payload = JSON.stringify({
+        packName: currentPackName,
+        currentStage,
+        clearedStages,
+        savedAt: new Date().toISOString()
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cozy_sokoban_${currentPackName}_save.dat`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 진행 기록이 .dat 파일로 저장되었습니다!');
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data && typeof data === 'object') {
+            clearedStages = data.clearedStages || {};
+            saveLocalProgress();
+            loadStage(typeof data.currentStage === 'number' ? data.currentStage : currentStage);
+            showToast('📂 저장 기록을 성공적으로 불러왔습니다!');
+          }
+        } catch (err) {
+          showToast('⚠️ 올바른 .dat 저장 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // 화면 크기 변화 감지
+    window.addEventListener('resize', resizeAndRender);
+    if (window.ResizeObserver) {
+      new ResizeObserver(resizeAndRender).observe(container);
+    }
+
+    // === 클릭/터치 자동 길찾기 이동 기능 ===
+    function findPath(startR, startC, targetR, targetC) {
+      if (startR === targetR && startC === targetC) return [];
+      if (targetR < 0 || targetR >= grid.length || targetC < 0 || targetC >= grid[0].length) return null;
+      if (grid[targetR][targetC] === '#' || grid[targetR][targetC] === '$') return null;
+
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+      const queue = [[startR, startC, []]];
+      visited[startR][startC] = true;
+
+      const dirs = [
+        [-1, 0, 'up'],
+        [1, 0, 'down'],
+        [0, -1, 'left'],
+        [0, 1, 'right']
+      ];
+
+      while (queue.length > 0) {
+        const [r, c, path] = queue.shift();
+        for (const [dr, dc, dirName] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited[nr][nc]) {
+            if (grid[nr][nc] !== '#' && grid[nr][nc] !== '$') {
+              const nextPath = [...path, dirName];
+              if (nr === targetR && nc === targetC) return nextPath;
+              visited[nr][nc] = true;
+              queue.push([nr, nc, nextPath]);
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (isStageCleared) return;
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      const targetC = Math.floor(clickX / tileSize);
+      const targetR = Math.floor(clickY / tileSize);
+
+      const path = findPath(player.r, player.c, targetR, targetC);
+      if (!path || path.length === 0) return;
+
+      stopAutoMove();
+      let stepIdx = 0;
+      autoMoveTimer = setInterval(() => {
+        if (stepIdx >= path.length || isStageCleared) {
+          stopAutoMove();
+          return;
+        }
+        movePlayer(path[stepIdx]);
+        stepIdx++;
+      }, 55);
+    });
+
+    // 초기화: 깃허브의 maps_1.txt 자동 로드
+    async function initGame() {
+      try {
+        const res = await fetch('./maps_1.txt');
+        if (res.ok) {
+          const text = await res.text();
+          const blocks = text.trim().split(/\r?\n\s*\r?\n/);
+          const parsed = blocks
+            .map(b => b.split(/\r?\n/)
+              .filter(line => /[#@$.*+]/.test(line) && !line.trim().startsWith(';'))
+              .map(line => line.replace(/[",]+$/, '')))
+            .filter(lvl => lvl.length > 0);
+
+          if (parsed.length > 0) {
+            LEVELS = parsed;
+            currentPackName = 'maps_1';
+            document.querySelector('.title-area h1').textContent = '🐱 maps_1';
+          }
+        }
+      } catch (e) {
+        // 내 컴퓨터 폴더에서 직접 열었을 때는 기본 샘플 맵으로 실행
+      }
+      loadLocalProgress();
+      loadStage(currentStage);
+    }
+
+    initGame();
+
+
+
+  </script>
+</body>
+
+</html>
