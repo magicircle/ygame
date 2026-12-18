@@ -841,7 +841,7 @@
     // 초기화: 깃허브의 world.svg 자동 로드
     async function initMap() {
       try {
-        const res = await fetch('./world.svg');
+        const res = await fetch('./BlankMap-World.svg');
         if (res.ok) {
           const svgText = await res.text();
           mountSVG(svgText);
