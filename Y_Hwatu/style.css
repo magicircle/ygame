@@ -251,7 +251,7 @@ main {
 .ai-hand {
   display: flex;
   justify-content: flex-start;
-  gap: 3px;
+  gap: 0;
   min-height: 30px;
 }
 
@@ -264,7 +264,14 @@ main {
   box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.5);
   position: relative;
   overflow: hidden;
+  flex-shrink: 0;
 }
+
+/* 두 번째 카드부터 왼쪽 카드 위로 50%(10px) 겹치기 */
+.ai-hand .card-back + .card-back {
+  margin-left: -10px;
+}
+
 
 .card-back::after {
   content: "";
@@ -287,18 +294,10 @@ main {
   overflow: hidden;
 }
 
-.deck-row {
-  width: 100%;
-  max-width: 760px;
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-}
-
 .deck-stack {
   flex-shrink: 0;
-  width: 58px;
-  height: 90px;
+  width: 72px;
+  height: 112px;
   background: linear-gradient(135deg, #d32f2f 0%, #7f0000 100%);
   border: 2.5px solid #ffe082;
   border-radius: 7px;
@@ -310,23 +309,22 @@ main {
   align-items: center;
   justify-content: center;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 15px;
   color: #ffe082;
   position: relative;
 }
 
 .field-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, 72px);
   align-items: flex-start;
-  align-content: flex-start;
-  justify-content: flex-start;
-  gap: 14px 24px;
+  justify-content: center;
+  gap: 14px 28px;
   width: 100%;
   max-width: 760px;
   background: transparent;
   border: none;
-  padding: 0 36px 0 0;
+  padding: 0;
 }
 
 .field-slot {
@@ -334,13 +332,13 @@ main {
   align-items: center;
   justify-content: center;
   position: relative;
-  min-width: 58px;
-  min-height: 90px;
+  min-width: 72px;
+  min-height: 112px;
 }
 
 .field-slot.empty {
-  width: 58px;
-  height: 90px;
+  width: 72px;
+  height: 112px;
   border-radius: 6px;
   border: none;
   background: transparent;
@@ -368,15 +366,22 @@ main {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0;
   padding: 4px 0 2px;
-  min-height: 96px;
+  min-height: 118px;
 }
 
-/* 화투 카드 공통 디자인 (58x90 - 20% 축소) */
+/* 두 번째 카드부터 왼쪽 카드 위로 25%(18px) 겹치기 */
+.player-hand .hwatu-card + .hwatu-card {
+  margin-left: -18px;
+}
+
+
+/* 화투 카드 공통 디자인 (72x112 - 원상복구) */
 .hwatu-card {
-  width: 58px;
-  height: 90px;
+  width: 72px;
+  height: 112px;
+
   background: #ffffff;
   border: 2.5px solid #d91e18;
   border-radius: 6px;
@@ -745,9 +750,16 @@ main {
     border-width: 2px;
     border-radius: 5px;
   }
+
+  .hwatu-card {
+    width: 55px;
+    height: 85px;
+    border-width: 2px;
+    border-radius: 5px;
+  }
   .card-month-badge {
-    font-size: 9.5px;
-    padding: 1px 3px;
+    font-size: 10.5px;
+    padding: 1px 4px;
   }
 
   .table-area {
@@ -755,12 +767,11 @@ main {
     gap: 6px;
   }
 
-
   .deck-stack {
     flex-shrink: 0;
-    width: 42px;
-    height: 64px;
-    font-size: 11px;
+    width: 55px;
+    height: 85px;
+    font-size: 12px;
     border-width: 2px;
     box-shadow:
       2px 3px 0 #4e0000,
@@ -769,29 +780,35 @@ main {
 
   .field-grid {
     display: grid;
-    grid-template-columns: repeat(4, 44px);
-    justify-content: flex-start;
-    gap: 10px 30px;
-    padding: 2px;
+    grid-template-columns: repeat(4, 55px);
+    justify-content: center;
+    gap: 8px 18px;
+    padding: 2px 16px 2px 2px;
     overflow: visible;
   }
 
+
   .field-slot {
-    min-width: 44px;
-    min-height: 68px;
+    min-width: 55px;
+    min-height: 85px;
   }
 
   .field-slot.empty {
-    width: 44px;
-    height: 68px;
+    width: 55px;
+    height: 85px;
     border-radius: 5px;
   }
 
   .player-hand {
-    gap: 4px;
-    min-height: 144px;
+    gap: 0;
+    min-height: 92px;
     align-content: flex-start;
     padding: 2px 0;
+  }
+
+  /* 모바일에서도 두 번째 카드부터 25%(13.75px) 겹치기 */
+  .player-hand .hwatu-card + .hwatu-card {
+    margin-left: -13.75px;
   }
 
   header {
