@@ -35,7 +35,7 @@ const resizeCanvas = () => {
   canvas.height = window.innerHeight;
 
   // pc 화면에서 게임 화면 크기 확대 비율 조절
-  viewZoom = 0.8;
+  viewZoom = isMobile ? 0.6 : 0.8;
 };
 
 
