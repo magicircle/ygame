@@ -15,6 +15,10 @@
       if (existing) {
         return getElementCenter(existing);
       }
+      const emptySlot = elFieldGrid.querySelector('.field-slot.empty');
+      if (emptySlot) {
+        return getElementCenter(emptySlot);
+      }
       const r = elFieldGrid.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     }

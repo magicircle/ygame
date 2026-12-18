@@ -10,6 +10,7 @@
     let state = {
       deck: [],
       field: [],
+      fieldSlots: Array(12).fill(null),
       playerHand: [],
       aiHand: [],
       playerCap: [],
@@ -17,8 +18,10 @@
       turn: 'player',
       busy: false,
       prevPlayerBonus: new Set(),
-      prevAiBonus: new Set()
+      prevAiBonus: new Set(),
+      lastHandIds: ''
     };
+
 
     const elFieldGrid = document.getElementById('field-grid');
     const elPlayerHand = document.getElementById('player-hand');
@@ -180,6 +183,11 @@
       }
 
       state.field = field;
+      state.fieldSlots = Array(12).fill(null);
+      const initMonths = [...new Set(field.map((c) => c.month))];
+      initMonths.forEach((m, i) => { state.fieldSlots[i] = m; });
+      state.lastHandIds = '';
+
       state.playerHand = sortHand(pHand);
       state.aiHand = sortHand(aHand);
       state.deck = deck;
@@ -188,6 +196,7 @@
       state.prevPlayerBonus.clear();
       state.prevAiBonus.clear();
       state.busy = true;
+
 
       document.getElementById('result-modal').classList.remove('active');
       document.getElementById('choice-modal').classList.remove('active');
@@ -267,31 +276,65 @@
       });
     }
 
+    function syncFieldSlots() {
+      const activeMonths = new Set(state.field.map((c) => c.month));
+      // 먹어서 없어진 월은 그 자리를 null(빈칸)로 비움
+      for (let i = 0; i < state.fieldSlots.length; i++) {
+        const m = state.fieldSlots[i];
+        if (m !== null && !activeMonths.has(m)) {
+          state.fieldSlots[i] = null;
+        }
+      }
+      // 새로 깔린 패(더미 등)는 비어있는 가장 앞자리에 채움
+      for (const m of activeMonths) {
+        if (!state.fieldSlots.includes(m)) {
+          const emptyIdx = state.fieldSlots.indexOf(null);
+          if (emptyIdx !== -1) state.fieldSlots[emptyIdx] = m;
+          else state.fieldSlots.push(m);
+        }
+      }
+    }
+
     function renderAll() {
       elDeckCount.textContent = `${state.deck.length}장`;
       document.getElementById('deck-visual').style.visibility = state.deck.length > 0 ? 'visible' : 'hidden';
 
+      // 1. 바닥패: 고정 슬롯 유지 (빈 자리는 투명 슬롯으로 유지하여 떨림 방지)
+      syncFieldSlots();
       elFieldGrid.querySelectorAll('.field-slot').forEach((el) => el.remove());
+
       const groupedField = new Map();
       state.field.forEach((c) => {
         if (!groupedField.has(c.month)) groupedField.set(c.month, []);
         groupedField.get(c.month).push(c);
       });
 
-      groupedField.forEach((cardsInMonth) => {
-        const slot = document.createElement('div');
-        slot.className = 'field-slot';
-        cardsInMonth.forEach((c) => {
-          const cardEl = createCardElement(c, false);
-          if (c._justSlammed) {
-            cardEl.classList.add('card-slam');
-            delete c._justSlammed;
-          }
-          slot.appendChild(cardEl);
-        });
-        elFieldGrid.appendChild(slot);
+      // 실제 카드가 있는 마지막 슬롯까지만 그려서 불필요한 여백 방지
+      let lastOccupiedIdx = -1;
+      state.fieldSlots.forEach((m, idx) => {
+        if (m !== null) lastOccupiedIdx = idx;
       });
 
+      for (let i = 0; i <= lastOccupiedIdx; i++) {
+        const m = state.fieldSlots[i];
+        const slot = document.createElement('div');
+        if (m === null || !groupedField.has(m)) {
+          slot.className = 'field-slot empty';
+        } else {
+          slot.className = 'field-slot';
+          groupedField.get(m).forEach((c) => {
+            const cardEl = createCardElement(c, false);
+            if (c._justSlammed) {
+              cardEl.classList.add('card-slam');
+              delete c._justSlammed;
+            }
+            slot.appendChild(cardEl);
+          });
+        }
+        elFieldGrid.appendChild(slot);
+      }
+
+      // 2. AI 손패
       elAiHand.innerHTML = '';
       state.aiHand.forEach(() => {
         const back = document.createElement('div');
@@ -299,18 +342,26 @@
         elAiHand.appendChild(back);
       });
 
-      elPlayerHand.innerHTML = '';
-      const fieldMonths = new Set(state.field.map((c) => c.month));
-      state.playerHand.forEach((c) => {
-        const cardEl = createCardElement(c, false);
-        if (state.turn === 'player' && !state.busy) {
-          cardEl.classList.add('playable');
-          if (fieldMonths.has(c.month)) {
-            cardEl.classList.add('match-hint');
-          }
+      // 3. 내 손패: 패 구성이 바뀐 경우에만 새로 그림 (스마트폰 깜빡임/들썩임 제거)
+      const currentHandIds = state.playerHand.map((c) => c.id).join(',');
+      if (currentHandIds !== state.lastHandIds) {
+        state.lastHandIds = currentHandIds;
+        elPlayerHand.innerHTML = '';
+        state.playerHand.forEach((c) => {
+          const cardEl = createCardElement(c, false);
+          cardEl.dataset.month = c.month;
           cardEl.addEventListener('click', () => handlePlayerCardClick(c, cardEl));
-        }
-        elPlayerHand.appendChild(cardEl);
+          elPlayerHand.appendChild(cardEl);
+        });
+      }
+
+      // 턴 상태에 따라 기존 카드의 테두리 클래스만 부드럽게 변경
+      const fieldMonths = new Set(state.field.map((c) => c.month));
+      const canPlay = state.turn === 'player' && !state.busy;
+      elPlayerHand.querySelectorAll('.hwatu-card').forEach((cardEl) => {
+        const m = Number(cardEl.dataset.month);
+        cardEl.classList.toggle('playable', canPlay);
+        cardEl.classList.toggle('match-hint', canPlay && fieldMonths.has(m));
       });
 
       renderCapturedArea(elPlayerCap, state.playerCap);
@@ -328,6 +379,7 @@
       elTurnPlayer.style.display = state.turn === 'player' ? 'inline' : 'none';
       elTurnAi.style.display = state.turn === 'ai' ? 'inline' : 'none';
     }
+
 
     function renderCapturedArea(container, cards) {
       container.innerHTML = '';

@@ -157,7 +157,7 @@
     volSlider.addEventListener('input', (e) => {
       const v = Number(e.target.value);
       sound.setVolume(v);
-      volText.textContent = `${v}%`;
+      if (volText) volText.textContent = `${v}%`;
       volIcon.textContent = v === 0 ? '🔇' : v < 45 ? '🔉' : '🔊';
     });
 
