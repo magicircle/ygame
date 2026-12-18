@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>생명의 진화 게임</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+
+<body>
+
+    <div class="game-wrapper">
+        <div class="header">
+            <div class="header-left">
+                <div class="score-line">
+                    <div class="theme-dropdown" id="theme-dropdown">
+                        <button type="button" class="theme-dropdown-btn" id="theme-dropdown-btn" title="클릭하여 게임 테마 변경">
+                            <span id="evolution-label">진화</span> <span class="dropdown-arrow">▾</span>
+                        </button>
+                        <div class="theme-dropdown-menu" id="theme-dropdown-menu"></div>
+                    </div>
+                    : <span class="score-value" id="score">0</span>
+                </div>
+                <div class="volume-control" id="volume-control">
+                    <span class="volume-icon" id="volume-icon" title="음소거 전환">🔊</span>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.7" aria-label="볼륨 조절">
+                </div>
+            </div>
+            <div class="next-box" title="다음에 나올 생명체">
+                <canvas id="next-fruit-canvas"></canvas>
+            </div>
+            <div class="drop-timer-row">
+                <button type="button" class="timer-toggle-btn" id="timer-toggle-btn" aria-pressed="true"
+                    title="5초 자동 낙하 제한 켜기/끄기">
+                    <span class="timer-toggle-dot"></span>
+                    <span id="timer-toggle-label">5초 ON</span>
+                </button>
+                <div class="drop-timer-track" id="drop-timer-track">
+                    <div class="drop-timer-bar" id="drop-timer-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-container" id="canvas-container">
+            <canvas id="gameCanvas"></canvas>
+
+            <div class="start-overlay" id="start-overlay">
+                <button class="btn-start" id="start-btn">시작</button>
+            </div>
+
+            <div class="watermelon-event-banner" id="watermelon-event-banner">
+                <div class="watermelon-event-badge">✨ EVOLUTION COMPLETE BONUS ✨</div>
+                <div class="watermelon-event-title" id="event-banner-title">🎉 인류 진화 완성! 🎉</div>
+                <div class="watermelon-event-sub" id="event-banner-sub">보너스 +2,048 진화 획득!</div>
+            </div>
+            <div class="overlay" id="game-over-overlay">
+                <h2>GAME OVER!</h2>
+                <p><span id="final-score-label">최종 진화</span>: <strong id="final-score">0</strong></p>
+                <button class="btn-restart" id="restart-btn">다시 도전하기</button>
+            </div>
+        </div>
+
+        <div class="evolution-guide" id="evolution-guide" title="생명의 진화 순서 (10단계 인류 2개 합체 시 보너스 진화 획득)"></div>
+    </div>
+
+    <script>window.GAME_THEMES = {};</script>
+    <script src="theme_evolution.js"></script>
+    <script src="theme_fruit.js"></script>
+    <script src="theme_animal.js"></script>
+    <script src="physics.js"></script>
+    <script src="game.js"></script>
+
+</body>
+
+</html>
