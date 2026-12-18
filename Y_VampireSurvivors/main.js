@@ -28,20 +28,16 @@ const ui = {
 let viewZoom = 1.0;
 
 const resizeCanvas = () => {
-  const isMobilePortrait =
-    window.innerWidth < 1100 && window.innerHeight > window.innerWidth;
-  // 모바일 세로 화면에서만 상단 메뉴 높이(135px)만큼 캔버스를 아래로 내림 (PC는 0)
-  const topOffset = isMobilePortrait ? 135 : 0;
-
   canvas.style.position = "fixed";
   canvas.style.left = "0px";
-  canvas.style.top = `${topOffset}px`;
+  canvas.style.top = "0px";
   canvas.width = window.innerWidth;
-  canvas.height = Math.max(200, window.innerHeight - topOffset);
+  canvas.height = window.innerHeight;
 
   // pc 화면에서 게임 화면 크기 확대 비율 조절
   viewZoom = 0.8;
 };
+
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
