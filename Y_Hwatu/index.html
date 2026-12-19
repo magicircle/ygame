@@ -13,9 +13,18 @@
     <!-- 상단 타이틀, 원본 이미지(48개 SVG 일괄 또는 1장 이미지) 불러오기, 볼륨 조절 바 -->
     <!-- 상단 타이틀, 볼륨 조절 및 메뉴 바 -->
     <header>
+
         <div class="title-area">
-            <span class="title-badge">2인 민화투</span>
+            <button type="button" class="title-badge" id="btn-mode-toggle" title="클릭하여 게임 종목을 선택하세요">2인 민화투 ▼</button>
+            <div class="mode-dropdown" id="mode-dropdown">
+                <button type="button" class="mode-option active" data-mode="minhwatu">🎴 2인 민화투</button>
+                <button type="button" class="mode-option" data-mode="godori">🕊️ 2인 고도리</button>
+                <button type="button" class="mode-option" data-mode="yukbaek">💯 2인 육백</button>
+                <button type="button" class="mode-option coming-soon" data-mode="seotda">🔥 섯다 (준비 중)</button>
+            </div>
         </div>
+
+        
         <div class="controls-area">
             <div class="volume-control" title="타격음 효과음 볼륨 조절">
                 <label for="volume-slider" id="vol-icon">🔊</label>
@@ -39,8 +48,8 @@
             </div>
             <div class="ai-top-bar">
                 <div class="ai-hand" id="ai-hand"></div>
+                <div class="captured-row" id="ai-captured"></div>
             </div>
-            <div class="captured-row" id="ai-captured"></div>
 
         </section>
 
@@ -116,30 +125,57 @@
         </div>
     </div>
 
-    <!-- 민화투 규칙 안내 모달 -->
+    <!-- 고도리 전용 선택 모달 (고/스톱, 폭탄/흔들기) -->
+    <div class="modal-backdrop" id="godori-action-modal">
+        <div class="modal-card">
+            <div class="modal-title" id="godori-action-title">선택하세요</div>
+            <div class="modal-desc" id="godori-action-desc"></div>
+            <div class="action-btn-group" id="godori-action-buttons"></div>
+        </div>
+    </div>
+
+    <!-- 게임 규칙 안내 모달 (민화투 + 고도리 통합) -->
     <div class="modal-backdrop" id="rules-modal">
-        <div class="modal-card" style="text-align:left;">
-            <div class="modal-title" style="text-align:center;">📜 2인 민화투 핵심 규칙</div>
-            <div class="modal-desc" style="font-size:15px;">
-                • <strong>진행:</strong> 첫 판은 패 뽑기로 높은 월이 나온 쪽이 선공하며, 다음 판부터는 이전 판 승자가 선공합니다. (비기면 그 판에 선공한 쪽이 계속
-                선공)<br><br>
-                • <strong>특수 상황 (쪽 / 뻑 / 따닥):</strong><br>
-                - <strong>쪽:</strong> 바닥에 없던 패를 냈는데 더미에서 같은 월이 나와 2장 모두 획득<br>
-                - <strong>뻑:</strong> 바닥 1장을 맞췄는데 더미에서도 같은 월이 나와 3장이 바닥에 쌓임 (이후 4장째로 한꺼번에 획득)<br>
-                - <strong>따닥:</strong> 바닥 2장이 깔린 상태에서 손패와 더미 패가 모두 같은 월이 나와 4장 전부 획득<br><br>
-                • <strong>점수 계산 (기본 점수 + 보너스):</strong><br>
-                - <strong>광 (5장):</strong> 장당 20점 &nbsp;|&nbsp; <strong>열끗 (9장):</strong> 장당 10점<br>
-                - <strong>띠 (10장):</strong> 장당 5점 &nbsp;|&nbsp; <strong>피 (24장):</strong> 0점<br><br>
-                • <strong>보너스 족보:</strong><br>
-                - <strong>홍단 / 청단 / 초단:</strong> 각 +30점<br>
-                - <strong>초약(5월 4장) / 풍약(10월 4장) / 비약(12월 4장):</strong> 각 +20점<br>
-                - <strong>똥약(11월 오동 4장):</strong> +40점
+        <div class="modal-card" style="text-align:left; max-height:85dvh; overflow-y:auto;">
+            <div class="modal-title" style="text-align:center;">📜 게임 핵심 규칙 안내</div>
+            <div class="modal-desc" style="font-size:14px;">
+                <strong style="color:#ffd54f;">[공통 진행 및 특수 상황]</strong><br>
+                • <strong>선공:</strong> 첫 판은 패 뽑기로 높은 월이 선공, 이후 전 판 승자 선공<br>
+                • <strong>쪽:</strong> 빈 바닥에 낸 패와 더미 패가 같아 2장 획득 (고도리: 상대 피 1장 뺏음)<br>
+                • <strong>뻑:</strong> 1장 맞춘 뒤 더미에서도 같은 월이 나와 3장 쌓임 (4장째로 한꺼번에 획득)<br>
+                • <strong>따닥:</strong> 바닥 2장일 때 손패·더미 모두 같은 월이 나와 4장 전부 획득<br><br>
+
+                <strong style="color:#ff8a80;">■ 1. 2인 민화투 규칙</strong><br>
+                • <strong>기본 점수:</strong> 광 20점 / 열끗 10점 / 띠 5점 / 피 0점<br>
+                • <strong>보너스:</strong> 홍단·청단·초단 각 +30점 / 초약(5월)·풍약(10월)·비약(12월) 각 +20점 / 똥약(11월) +40점<br><br>
+
+                <strong style="color:#90caf9;">■ 2. 2인 고도리(맞고) 규칙</strong><br>
+                • <strong>승리 조건 (7점):</strong> 먼저 <strong>7점 이상</strong> 나면 <strong>스톱(승리)</strong> 또는 <strong>고(계속 진행)</strong> 선택<br>
+                • <strong>기본 족보:</strong><br>
+                - <strong>광:</strong> 3광 3점 (비광 포함 시 2점), 4광 4점, 5광 15점<br>
+                - <strong>열끗:</strong> <strong>고도리(2·4·8월 새 3장) 5점</strong>, 열끗 5장부터 1점씩 추가<br>
+                - <strong>띠:</strong> 홍단·청단·초단 각 3점, 띠 5장부터 1점씩 추가<br>
+                - <strong>피:</strong> 10장부터 1점씩 추가 (쌍피는 2장으로 계산)<br>
+                • <strong>특수 규칙 및 배수:</strong><br>
+                - <strong>폭탄:</strong> 손에 같은 월 3장 + 바닥에 1장일 때 4장 싹쓸이 (상대 피 1장 뺏기 + 빈 턴 2회 + 점수 2배)<br>
+                - <strong>흔들기:</strong> 손에 같은 월 3장(바닥 0장)일 때 선언 후 1장씩 플레이 (점수 2배)<br>
+                - <strong>고(Go) 보너스:</strong> 1고(+1점), 2고(+2점), 3고(×2배), 4고(×4배)...<br>
+                - <strong>박(패배자 페널티):</strong> 피박(승자 피 점수 나고 패자 피 7장 이하 시 ×2배), 광박(승자 광 점수 나고 패자 광 0장 시 ×2배)
+                <strong style="color:#ce93d8;">■ 3. 2인 육백(600) 규칙</strong><br>
+                • <strong>승리 목표 (누적 600점):</strong> 여러 판 점수를 누적하여 <strong>600점 이상</strong> 먼저 달성 시 최종 승리<br>
+                • <strong>오백 깎기 페널티:</strong> 판 종료 후 누적 점수가 <strong>500~590점</strong> 사이면 <strong>-100점 삭감</strong><br>
+                • <strong>기본 점수:</strong> 광 장당 20점 / 열끗 장당 10점 / 띠 장당 10점 / <strong>피 10장부터 10점</strong> (이후 1장당 +10점, 쌍피 2장)<br>
+                • <strong>약(보너스 족보):</strong><br>
+                - <strong>홍단 / 청단 / 초단 / 고도리:</strong> 각 +100점<br>
+                - <strong>사광:</strong> +100점 &nbsp;|&nbsp; <strong>오광:</strong> +200점<br>
+                - <strong>같은 월 4장 약:</strong> 1~10월 각 +50점, 11월(똥약)·12월(비약) 각 +100점
             </div>
             <div style="text-align:center;">
                 <button class="btn-primary" id="btn-close-rules">확인</button>
             </div>
         </div>
     </div>
+
     <script src="sound.js"></script>
     <script src="data.js"></script>
     <script src="storage.js"></script>

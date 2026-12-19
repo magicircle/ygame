@@ -33,6 +33,7 @@ header {
 }
 
 .title-area {
+  position: relative;
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -48,6 +49,22 @@ header {
   border-radius: 5px;
   border: 1px solid #ffd54f;
   white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+
+.title-badge:active {
+  transform: scale(0.95);
+}
+
+.title-badge.godori-mode {
+  background: #1565c0;
+  border-color: #90caf9;
+}
+
+.title-badge.yukbaek-mode {
+  background: #6a1b9a;
+  border-color: #ce93d8;
 }
 
 .controls-area {
@@ -239,13 +256,14 @@ main {
   margin-left: 0;
 }
 
-/* AI 손패 (뒷면) */
+/* AI 손패 (뒷면) + 먹은 패 가로 나열 */
 .ai-top-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }
 
 .ai-hand {
@@ -253,6 +271,11 @@ main {
   justify-content: flex-start;
   gap: 0;
   min-height: 30px;
+  flex-shrink: 0;
+}
+
+.ai-top-bar .captured-row {
+  flex-shrink: 0;
 }
 
 .card-back {
@@ -281,7 +304,7 @@ main {
   border-radius: 2px;
 }
 
-/* 중앙 바닥 패 & 더미 영역 */
+ /* pc 가운데 중앙 바닥 깔리는 더비 패 여백 */
 .table-area {
   flex: 1;
   display: flex;
@@ -289,7 +312,7 @@ main {
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  padding: 45px 16px 6px;
+  padding: 42px 16px 6px;
   min-height: 0;
   overflow: hidden;
 }
@@ -361,19 +384,18 @@ main {
   top: 20%;
 }
 
-/* 내 손패 영역 */
+/* 내 손패 영역 (겹침 제거) */
 .player-hand {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0;
+  gap: 6px;
   padding: 4px 0 2px;
   min-height: 118px;
 }
 
-/* 두 번째 카드부터 왼쪽 카드 위로 25%(18px) 겹치기 */
 .player-hand .hwatu-card + .hwatu-card {
-  margin-left: -18px;
+  margin-left: 0;
 }
 
 
@@ -745,13 +767,6 @@ main {
   }
 
   .hwatu-card {
-    width: 44px;
-    height: 68px;
-    border-width: 2px;
-    border-radius: 5px;
-  }
-
-  .hwatu-card {
     width: 55px;
     height: 85px;
     border-width: 2px;
@@ -762,8 +777,9 @@ main {
     padding: 1px 4px;
   }
 
+  /* 가운데 중앙 바닥 깔리는 더비 패 여백 */
   .table-area {
-    padding: 34px 8px 2px;
+    padding: 42px 8px 2px;
     gap: 6px;
   }
 
@@ -800,15 +816,15 @@ main {
   }
 
   .player-hand {
-    gap: 0;
+    gap: 6px 5px;
     min-height: 92px;
     align-content: flex-start;
     padding: 2px 0;
   }
 
-  /* 모바일에서도 두 번째 카드부터 25%(13.75px) 겹치기 */
+  /* 모바일 내 패 겹침 제거 */
   .player-hand .hwatu-card + .hwatu-card {
-    margin-left: -25px;
+    margin-left: 0;
   }
 
   header {
@@ -847,4 +863,85 @@ main {
     font-size: 15px;
     padding: 8px 16px;
   }
+}
+
+/* 고도리 모드 전용 선택 버튼 (고/스톱, 폭탄/흔들기) */
+.action-btn-group {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.btn-go {
+  background: linear-gradient(180deg, #e53935 0%, #b71c1c 100%);
+  color: #fff;
+  border: 1.5px solid #ffcdd2;
+  padding: 12px 26px;
+  border-radius: 9px;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7f0000;
+}
+
+.btn-stop {
+  background: linear-gradient(180deg, #ffca28 0%, #ffb300 100%);
+  color: #1b1b1b;
+  border: none;
+  padding: 12px 26px;
+  border-radius: 9px;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #c77800;
+}
+
+/* 상단 게임 종목 선택 펼침 메뉴 */
+.mode-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  background: #0d3b24;
+  border: 2px solid #ffd54f;
+  border-radius: 9px;
+  padding: 5px;
+  min-width: 155px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8);
+  z-index: 60;
+}
+
+.mode-dropdown.open {
+  display: flex;
+}
+
+.mode-option {
+  background: transparent;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.mode-option:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.mode-option.active {
+  background: #2e7d32;
+  color: #ffe082;
+}
+
+.mode-option.coming-soon {
+  color: #a5d6a7;
+  opacity: 0.75;
 }
