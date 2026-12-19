@@ -245,6 +245,12 @@ class EvolutionGame {
             this.dropCurrentCreature();
         });
 
+        this.canvas.addEventListener('touchstart', (e) => {
+            if (!this.isStarted || this.isGameOver) return;
+            e.preventDefault();
+            if (e.touches.length > 0) this.dropX = getCanvasX(e.touches[0].clientX);
+        }, { passive: false });
+
         this.canvas.addEventListener('touchmove', (e) => {
             if (!this.isStarted || this.isGameOver) return;
             e.preventDefault();
@@ -254,8 +260,11 @@ class EvolutionGame {
         this.canvas.addEventListener('touchend', (e) => {
             if (!this.isStarted || this.isGameOver) return;
             e.preventDefault();
+            if (e.changedTouches && e.changedTouches.length > 0) {
+                this.dropX = getCanvasX(e.changedTouches[0].clientX);
+            }
             this.dropCurrentCreature();
-        });
+        }, { passive: false });
 
         this.timerToggleBtn.addEventListener('click', () => {
             this.isTimerEnabled = !this.isTimerEnabled;
