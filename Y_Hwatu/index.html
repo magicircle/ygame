@@ -2,9 +2,8 @@
 <html lang="ko">
 
 <head>
-    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>전통 민화투 - AI 대전</title>
+    <title>전통 짓고땡 - AI 대전</title>
     <link rel="stylesheet" href="style.css" />
 </head>
 
@@ -15,27 +14,31 @@
     <header>
 
         <div class="title-area">
-            <button type="button" class="title-badge" id="btn-mode-toggle" title="클릭하여 게임 종목을 선택하세요">2인 민화투 ▼</button>
+            <button type="button" class="title-badge jgt-mode" id="btn-mode-toggle" title="클릭하여 게임 종목을 선택하세요">2인 짓고땡 ▼</button>
+
             <div class="mode-dropdown" id="mode-dropdown">
-                <button type="button" class="mode-option active" data-mode="minhwatu">🎴 2인 민화투</button>
+                <button type="button" class="mode-option" data-mode="minhwatu">🎴 2인 민화투</button>
                 <button type="button" class="mode-option" data-mode="godori">🕊️ 2인 고도리</button>
                 <button type="button" class="mode-option" data-mode="yukbaek">💯 2인 육백</button>
-                <button type="button" class="mode-option coming-soon" data-mode="seotda">🔥 섯다 (준비 중)</button>
+                <button type="button" class="mode-option active" data-mode="jitgottaeng">🏠 2인 짓고땡</button>
+                <button type="button" class="mode-option" data-mode="seotda">🔥 2인 섯다</button>
             </div>
+
         </div>
 
-        
         <div class="controls-area">
             <div class="volume-control" title="타격음 효과음 볼륨 조절">
                 <label for="volume-slider" id="vol-icon">🔊</label>
                 <input type="range" id="volume-slider" min="0" max="100" value="80" />
             </div>
             <button class="btn-small" id="btn-rules">규칙</button>
+            <button class="btn-small" id="btn-jokbo" style="background:#5d4037; border-color:#ffe082;">족보</button>
             <button class="btn-small" id="btn-restart">새 판</button>
         </div>
+
     </header>
 
-    <main id="game-board">
+    <main id="game-board" style="display:none;">
         <!-- AI 상단 영역 -->
         <section class="zone-box" id="ai-zone">
             <div class="zone-header">
@@ -55,6 +58,7 @@
 
         <!-- 중앙 바닥 및 패 더미 영역 -->
         <section class="table-area">
+
             <div class="field-grid" id="field-grid">
                 <div class="deck-stack" id="deck-visual">
                     <span>화투</span>
@@ -62,6 +66,7 @@
                     <span id="deck-count" style="font-size:11px; color:#fff; margin-top:2px;">20장</span>
                 </div>
             </div>
+
         </section>
 
         <!-- 플레이어 하단 영역 -->
@@ -69,7 +74,9 @@
             <div class="captured-row" id="player-captured"></div>
             <div class="zone-header">
                 <div class="player-title-group">
-                    <strong>👤 나 (플레이어)</strong>
+                    <strong>👤 나</strong>
+                    <span class="score-pill coin-display" style="white-space:nowrap;">💰 10,000원</span>
+                    <button type="button" class="btn-small coin-refill-btn" style="display:none; background:#e65100; border-color:#ffcc80;">💰 리필</button>
                     <span class="score-pill" id="player-score">0점</span>
                     <span id="turn-badge-player" style="color:#81c784;">● 내 차례 (패를 누르세요)</span>
                 </div>
@@ -78,9 +85,93 @@
             <div class="player-hand" id="player-hand"></div>
         </section>
 
-        <!-- 중앙 알림 토스트 -->
-        <div class="status-toast" id="status-toast">짝! 1월 송학 획득</div>
     </main>
+
+    <!-- 2인 짓고땡 전용 보드 -->
+    <main id="jgt-board">
+        <section class="zone-box">
+            <div class="zone-header">
+                <div class="player-title-group">
+                    <strong>🤖 컴퓨터 AI</strong>
+                    <span class="score-pill" id="jgt-ai-result">패 조합 고민 중...</span>
+                </div>
+                <span class="score-pill" id="jgt-record">0승 0무 0패</span>
+            </div>
+            <div class="jgt-hand-row" id="jgt-ai-hand"></div>
+        </section>
+
+        <section class="jgt-center-box">
+            <div class="score-pill" id="jgt-pot" style="font-size:15px; padding:4px 14px;">현재 판돈: 400원 (내 베팅 200원)</div>
+            <div class="jgt-status" id="jgt-status-text">집을 지을 <strong>화투패 3장</strong>을 클릭하세요!</div>
+            <div class="jgt-legend">
+                <span>🟡 노란 테두리: 집 짓기 (3장 합 10·20·30)</span>
+                <span>🔵 파란 테두리: 승부 족보 (나머지 2장)</span>
+            </div>
+            <div class="jgt-btn-group">
+                <button type="button" class="btn-small" id="btn-jgt-auto">✨ 자동 묶기</button>
+                <button type="button" class="btn-small" id="btn-jgt-raise" style="background:#6a1b9a; border-color:#ce93d8;">💰 따당 (+200원)</button>
+                <button type="button" class="btn-primary" id="btn-jgt-showdown">🔥 승부 보기</button>
+                <button type="button" class="btn-small" id="btn-jgt-die"
+                    style="background:#b71c1c; border-color:#ef9a9a;">🏳️ 집 없음(포기)</button>
+                <button type="button" class="btn-primary" id="btn-jgt-next" style="display:none;">🎴 다음 판 치기</button>
+            </div>
+        </section>
+
+        <section class="zone-box" id="jgt-player-zone">
+            <div class="zone-header">
+                <div class="player-title-group">
+                    <strong>👤 나</strong>
+                    <span class="score-pill coin-display" style="white-space:nowrap;">💰 10,000원</span>
+                    <button type="button" class="btn-small coin-refill-btn" style="display:none; background:#e65100; border-color:#ffcc80;">💰 리필</button>
+                    <span style="font-size:13px; color:#a5d6a7;">클릭해서 3장 선택 / 해제</span>
+                </div>
+            </div>
+            <div class="jgt-hand-row" id="jgt-player-hand"></div>
+        </section>
+
+    </main>
+
+        <!-- 2인 섯다 전용 보드 -->
+    <main id="seotda-board" style="display:none;">
+        <section class="zone-box">
+            <div class="zone-header">
+                <div class="player-title-group">
+                    <strong>🤖 컴퓨터 AI (무한 은행 ∞)</strong>
+                    <span class="score-pill" id="seotda-ai-result">패 숨김</span>
+                </div>
+                <span class="score-pill" id="seotda-record">0승 0무 0패</span>
+            </div>
+            <div class="jgt-hand-row" id="seotda-ai-hand"></div>
+        </section>
+
+        <section class="jgt-center-box">
+            <div class="score-pill" id="seotda-pot" style="font-size:16px; padding:4px 16px;">총 판돈: 400원 (1차 초구 베팅)</div>
+            <div class="jgt-status" id="seotda-status-text">첫 번째 패(초구)를 보고 베팅하세요!</div>
+            <div class="jgt-btn-group">
+                <button type="button" class="btn-small" id="btn-seotda-call" style="background:#1565c0; border-color:#90caf9;">🤝 체크 / 콜</button>
+                <button type="button" class="btn-primary" id="btn-seotda-half">🔥 하프 베팅 (+50%)</button>
+                <button type="button" class="btn-small" id="btn-seotda-allin" style="background:#e65100; border-color:#ffcc80;">💎 올인 (전액)</button>
+                <button type="button" class="btn-small" id="btn-seotda-die" style="background:#b71c1c; border-color:#ef9a9a;">🏳️ 다이 (포기)</button>
+                <button type="button" class="btn-primary" id="btn-seotda-next" style="display:none;">🎴 다음 판 치기</button>
+            </div>
+        </section>
+
+        <section class="zone-box" id="seotda-player-zone">
+            <div class="zone-header">
+                <div class="player-title-group">
+                    <strong>👤 나</strong>
+                    <span class="score-pill coin-display" style="white-space:nowrap;">💰 10,000원</span>
+                    <button type="button" class="btn-small coin-refill-btn" style="display:none; background:#e65100; border-color:#ffcc80;">💰 리필</button>
+                    <span class="score-pill" id="seotda-player-result" style="color:#4eff91;">족보 계산 중</span>
+                </div>
+            </div>
+            <div class="jgt-hand-row" id="seotda-player-hand"></div>
+        </section>
+
+    </main>
+
+    <!-- 중앙 알림 토스트 -->
+    <div class="status-toast" id="status-toast">짝! 1월 송학 획득</div>
 
     <!-- 카드 비행 및 별 모양 충돌 스파크 애니메이션 오버레이 -->
     <div id="fx-layer"></div>
@@ -150,7 +241,8 @@
                 • <strong>보너스:</strong> 홍단·청단·초단 각 +30점 / 초약(5월)·풍약(10월)·비약(12월) 각 +20점 / 똥약(11월) +40점<br><br>
 
                 <strong style="color:#90caf9;">■ 2. 2인 고도리(맞고) 규칙</strong><br>
-                • <strong>승리 조건 (7점):</strong> 먼저 <strong>7점 이상</strong> 나면 <strong>스톱(승리)</strong> 또는 <strong>고(계속 진행)</strong> 선택<br>
+                • <strong>승리 조건 (7점):</strong> 먼저 <strong>7점 이상</strong> 나면 <strong>스톱(승리)</strong> 또는 <strong>고(계속
+                    진행)</strong> 선택<br>
                 • <strong>기본 족보:</strong><br>
                 - <strong>광:</strong> 3광 3점 (비광 포함 시 2점), 4광 4점, 5광 15점<br>
                 - <strong>열끗:</strong> <strong>고도리(2·4·8월 새 3장) 5점</strong>, 열끗 5장부터 1점씩 추가<br>
@@ -164,7 +256,8 @@
                 <strong style="color:#ce93d8;">■ 3. 2인 육백(600) 규칙</strong><br>
                 • <strong>승리 목표 (누적 600점):</strong> 여러 판 점수를 누적하여 <strong>600점 이상</strong> 먼저 달성 시 최종 승리<br>
                 • <strong>오백 깎기 페널티:</strong> 판 종료 후 누적 점수가 <strong>500~590점</strong> 사이면 <strong>-100점 삭감</strong><br>
-                • <strong>기본 점수:</strong> 광 장당 20점 / 열끗 장당 10점 / 띠 장당 10점 / <strong>피 10장부터 10점</strong> (이후 1장당 +10점, 쌍피 2장)<br>
+                • <strong>기본 점수:</strong> 광 장당 20점 / 열끗 장당 10점 / 띠 장당 10점 / <strong>피 10장부터 10점</strong> (이후 1장당 +10점,
+                쌍피 2장)<br>
                 • <strong>약(보너스 족보):</strong><br>
                 - <strong>홍단 / 청단 / 초단 / 고도리:</strong> 각 +100점<br>
                 - <strong>사광:</strong> +100점 &nbsp;|&nbsp; <strong>오광:</strong> +200점<br>
@@ -176,12 +269,50 @@
         </div>
     </div>
 
+    <!-- 섯다 & 짓고땡 족보 안내 모달 -->
+    <div class="modal-backdrop" id="jokbo-modal">
+        <div class="modal-card" style="max-width:520px; text-align:left; line-height:1.6;">
+
+            <div style="background:rgba(0,0,0,0.28); padding:10px 12px; border-radius:10px; margin-bottom:12px; font-size:13.5px;">
+                <strong style="color:#ff8a80; font-size:15px;">🔥 1. 공통 승부 족보 순위 (위에서 아래로 강함)</strong><br>
+                <span style="color:#ffd54f;">① 38광땡</span> (3월 광 + 8월 광) — <strong>최강 (무적)</strong><br>
+                <span style="color:#ffd54f;">② 18광땡 · 13광땡</span> (1·8광 / 1·3광)<br>
+                <span style="color:#81d4fa;">③ 땡 (장땡 ~ 삥땡)</span> (10땡 &gt; 9땡 &gt; ... &gt; 2땡 &gt; 1땡)<br>
+                <span style="color:#a5d6a7;">④ 중간 족보 (6종)</span> :
+                <strong>알리</strong>(1·2) &gt; <strong>독사</strong>(1·4) &gt; <strong>구삥</strong>(1·9) &gt; <strong>장삥</strong>(1·10) &gt; <strong>장사</strong>(4·10) &gt; <strong>세륙</strong>(4·6)<br>
+                <span>⑤ 끗 (두 장의 합 끝자리)</span> :
+                <strong>갑오</strong>(9끗) &gt; 8끗 &gt; 7끗 &gt; ... &gt; 1끗 &gt; <strong>망통</strong>(0끗)
+            </div>
+
+            <div style="background:rgba(0,0,0,0.28); padding:10px 12px; border-radius:10px; margin-bottom:12px; font-size:13.5px;">
+                <strong style="color:#f48fb1; font-size:15px;">🗡️ 2. 섯다 전용 특수 족보 (역전 패)</strong><br>
+                • <strong>암행어사 (4·7 열끗):</strong> 상대가 <strong>13광땡 · 18광땡</strong>일 때만 역전 승리! (그 외 1끗)<br>
+                • <strong>땡잡이 (3·7 열끗):</strong> 상대가 <strong>1땡 ~ 9땡</strong>일 때만 역전 승리! (장땡은 못 잡음, 그 외 0끗)<br>
+                • <strong>멍텅구리 구사 (4·9 열끗):</strong> 18광땡 미만 패가 나오면 <strong>재경기(무승부)</strong><br>
+                • <strong>일반 구사 (4·9):</strong> 땡 미만(알리 이하) 패가 나오면 <strong>재경기(무승부)</strong>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.28); padding:10px 12px; border-radius:10px; margin-bottom:14px; font-size:13.5px;">
+                <strong style="color:#ffcc80; font-size:15px;">🏠 3. 짓고땡 핵심 규칙 (5장 조합)</strong><br>
+                • <strong>1단계 (집 짓기):</strong> 5장 중 <strong>3장의 월 합이 10, 20, 30</strong>이거나 <strong>같은 월 3장</strong>이어야 생존!<br>
+                • <strong>노메이드(빵):</strong> 3장으로 집을 못 지으면 남은 2장이 38광땡이어도 <strong>무조건 0점 패배</strong><br>
+                • <strong>2단계 (승부):</strong> 집을 지은 뒤 <strong>남은 2장</strong>으로 위 <strong>[1. 공통 승부 족보 순위]</strong>를 겨룸
+            </div>
+
+            <div style="text-align:center;">
+                <button class="btn-primary" id="btn-close-jokbo">닫기</button>
+            </div>
+        </div>
+    </div>
+
     <script src="sound.js"></script>
     <script src="data.js"></script>
     <script src="storage.js"></script>
     <script src="fx.js"></script>
+    <script src="wallet.js"></script>
     <script src="main.js"></script>
-
+    <script src="jitgottaeng.js"></script>
+    <script src="seotda.js"></script>
 
 </body>
 
