@@ -17,14 +17,14 @@ const ANIMAL_THEME = {
     timerStorageKey: 'animal_drop_timer_enabled',
 
     stages: [
-        { level: 0, name: '병아리', radius: 16, rgb: '255, 77, 109', stroke: 'rgba(201, 24, 74, 0.55)', emoji: '🐤', score: 2, weight: 32 },
-        { level: 1, name: '부엉이', radius: 20, rgb: '255, 117, 143', stroke: 'rgba(224, 30, 55, 0.55)', emoji: '🦉', score: 4, weight: 28 },
-        { level: 2, name: '꽃게', radius: 24, rgb: '157, 78, 221', stroke: 'rgba(90, 24, 154, 0.55)', emoji: '🦀', score: 8, weight: 22 },
-        { level: 3, name: '돌고래', radius: 30, rgb: '255, 158, 0', stroke: 'rgba(232, 93, 4, 0.55)', emoji: '🐬', score: 16, weight: 12 },
-        { level: 4, name: '모기', radius: 36, rgb: '230, 57, 70', stroke: 'rgba(155, 34, 38, 0.55)', emoji: '🦟', score: 32, weight: 6 },
-        { level: 5, name: '개미', radius: 44, rgb: '185, 228, 90', stroke: 'rgba(116, 179, 68, 0.55)', emoji: '🐜', score: 64, weight: 0 },
-        { level: 6, name: '돼지', radius: 56, rgb: '255, 165, 155', stroke: 'rgba(242, 132, 130, 0.55)', emoji: '🐷', score: 128, weight: 0 },
-        { level: 7, name: '고양이', radius: 66, rgb: '255, 209, 102', stroke: 'rgba(244, 162, 97, 0.55)', emoji: '🐈', score: 256, weight: 0 },
+        { level: 0, name: '고양이', radius: 16, rgb: '255, 77, 109', stroke: 'rgba(201, 24, 74, 0.55)', emoji: '🐱', score: 2, weight: 32 },
+        { level: 1, name: '강아지', radius: 20, rgb: '255, 117, 143', stroke: 'rgba(224, 30, 55, 0.55)', emoji: '🐶', score: 4, weight: 28 },
+        { level: 2, name: '토끼', radius: 24, rgb: '157, 78, 221', stroke: 'rgba(90, 24, 154, 0.55)', emoji: '🐰', score: 8, weight: 22 },
+        { level: 3, name: '돼지', radius: 30, rgb: '255, 158, 0', stroke: 'rgba(232, 93, 4, 0.55)', emoji: '🐷', score: 16, weight: 12 },
+        { level: 4, name: '소', radius: 36, rgb: '230, 57, 70', stroke: 'rgba(155, 34, 38, 0.55)', emoji: '🐮', score: 32, weight: 6 },
+        { level: 5, name: '늑대', radius: 44, rgb: '185, 228, 90', stroke: 'rgba(116, 179, 68, 0.55)', emoji: '🐺', score: 64, weight: 0 },
+        { level: 6, name: '곰', radius: 56, rgb: '255, 165, 155', stroke: 'rgba(242, 132, 130, 0.55)', emoji: '🐻', score: 128, weight: 0 },
+        { level: 7, name: '원숭이', radius: 66, rgb: '255, 209, 102', stroke: 'rgba(244, 162, 97, 0.55)', emoji: '🐵', score: 256, weight: 0 },
         { level: 8, name: '호랑이', radius: 74, rgb: '128, 237, 153', stroke: 'rgba(56, 176, 0, 0.55)', emoji: '🐯', score: 512, weight: 0 },
         { level: 9, name: '용', radius: 84, rgb: '43, 147, 72', stroke: 'rgba(0, 127, 95, 0.55)', emoji: '🐉', score: 1024, weight: 0 }
     ]
